@@ -61,6 +61,12 @@ endef
 
 .PHONY: help install web run test build vet check packages linux linux-headless windows android android-clean android-universal android-arm64 android-arm android-amd64 dev-android
 
+ifdef MYGO_SKIP_WEB
+WEB_PREREQ :=
+else
+WEB_PREREQ := web
+endif
+
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-18s %s\n", $$1, $$2}'
 
@@ -94,31 +100,31 @@ packages: linux windows ## 构建 Linux deb 与 Windows 安装程序
 linux: linux-headless ## 构建 Linux deb 安装包（桌面 + headless）
 	$(GO) tool mygo build -platform linux/amd64
 
-linux-headless: web ## 构建 Linux headless deb 安装包
+linux-headless: $(WEB_PREREQ) ## 构建 Linux headless deb 安装包
 	mkdir -p dist/linux-headless-amd64
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 $(GO) build -trimpath -ldflags='-s -w -X github.com/egoist/mygo.packageName=we-local -X github.com/egoist/mygo.packageVersion=$(VERSION) -X github.com/egoist/mygo.packageIdentifier=net.remoon.we' -o dist/linux-headless-amd64/we-local-headless .
 	$(NFPM) package -f packaging/nfpm-headless.yaml -p deb -t "dist/linux-headless-amd64/we-local-headless_$(VERSION)_amd64.deb"
 
-windows: web ## 构建 Windows 安装程序
+windows: $(WEB_PREREQ) ## 构建 Windows 安装程序
 	$(GO) tool mygo build -platform windows/amd64
 
-android: android-clean ## 构建 Android 签名包（按 ABI 拆分的 APK，交互输入密码）
+android: android-clean $(WEB_PREREQ) ## 构建 Android 签名包（按 ABI 拆分的 APK，交互输入密码）
 	@set -e; $(call android_pass); \
-	MYGO_ANDROID_KEYSTORE_PASSWORD="$$password" $(MAKE) android-arm64 android-arm android-amd64
+	MYGO_ANDROID_KEYSTORE_PASSWORD="$$password" MYGO_SKIP_WEB=1 $(MAKE) android-arm64 android-arm android-amd64
 
 android-clean:
 	@rm -f dist/android/*.apk dist/android/*.aab
 
-android-universal: web ## 构建 Android 通用 APK/AAB
+android-universal: $(WEB_PREREQ) ## 构建 Android 通用 APK/AAB
 	@$(call android_build_universal)
 
-android-arm64: web ## 构建 Android arm64-v8a APK
+android-arm64: $(WEB_PREREQ) ## 构建 Android arm64-v8a APK
 	@$(call android_build_abi,arm64,arm64-v8a)
 
-android-arm: web ## 构建 Android armeabi-v7a APK
+android-arm: $(WEB_PREREQ) ## 构建 Android armeabi-v7a APK
 	@$(call android_build_abi,arm,armeabi-v7a)
 
-android-amd64: web ## 构建 Android x86_64 APK
+android-amd64: $(WEB_PREREQ) ## 构建 Android x86_64 APK
 	@$(call android_build_abi,amd64,x86_64)
 
 dev-android: ## Android 开发模式
