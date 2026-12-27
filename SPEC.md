@@ -27,7 +27,7 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
 - `settings.stun_urls` → sdk Direct STUN；启用的 `friends` → sdk PeerConfig（alias、per-peer X25519 密钥、peer_public、psk/pairing_code、whip_urls）；未禁用的 `linkers` → device link URLs；`linkers.status` 写入配置态
 - `do_action` 生效：friends/linkers `reconnect` / `disconnect`，services `reload`
 - `services`（含特殊 `@` 主页服务）→ Caddyfile 路由生成与 `caddy.Load` 热重载
-- 入站隧道分发：sdk ServeSession 按 service 分发 → 重写 Host 为本机 Caddy 对应 host → Caddy 反代
+- 入站隧道分发：sdk ServeSession 按 service 分发 → 重写 Host 为本机 Caddy 对应 host（原始好友 Host 放入 `X-Forwarded-Host`）→ Caddy 反代（站点块入口还原原始 Host 给 upstream）
 - `friends` / `settings` / `linkers` / `services` 变更即时生效，隧道互访打通
 
 ### 阶段 3：管理面板（已完成）
@@ -154,7 +154,7 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
   ```
   `services` 按请求好友的 profile `allowed_services` 过滤并按该数组顺序返回，按 profile 缓存（本地请求返回全部启用服务，按 `name` 排序）
   服务只给名字、不给绝对 URL（访问者按自己当前 Host 拼，避免别名泄漏）
-- 入站（好友→我）：隧道 → sdk ServeSession 按 service 分发 → 重写 Host 为本机 Caddy 对应 host → Caddy 反代
+- 入站（好友→我）：隧道 → sdk ServeSession 按 service 分发 → 重写 Host 为本机 Caddy 对应 host（原始好友 Host 放入 `X-Forwarded-Host`）→ Caddy 反代（站点块入口还原原始 Host 给 upstream）
 
 ### 数据模型（阶段 1，PocketBase collections）
 - `settings`（KV 集合，`key` + `value`，缺省自动创建默认 key）
@@ -238,9 +238,10 @@ DELETE /api/collections/linkers/records/{id}
 - Caddy 路由生成（Caddyfile 唯一配置中心，变更走 `caddy.Load`）：
   - 启用 `<name>` → `http://<name>.we-net.localhost:7799`：`caddyfile` 为空时默认 `route { reverse_proxy <upstream> }`；填写 `caddyfile` 时将该声明原样缩进放入站点块（不再生成默认 `reverse_proxy`）
   - 启用 `@` → `http://we.localhost:7799` 主页：`upstream`/`caddyfile` 都为空时保持内置 `welocal_home`；否则 `caddyfile` 为空时默认反代其 upstream，填写时使用其 `caddyfile` 声明，均保留 `/.well-known/we-local.json` 由 `welocal_home` 优先处理；未启用 `@` 时主页由 `welocal_home` 提供
+  - 服务站点块与 `@` 反代块入口：来自本机 loopback 且带 `X-Forwarded-Host` 的请求把 Host 还原为该值（保留端口，即好友实际访问的 Host）后再反代；本机直连保持 `<name>.we-net.localhost:7799` / `we.localhost:7799`
   - Caddy 标准模块随应用注册（支持 `file_server`、`handle`、`respond` 等标准指令）
   - 服务保存前（create/update validate hook）用当前全部启用服务 + 候选记录生成完整 Caddyfile 并通过 Caddyfile adapter 校验，非法配置返回 400（字段 `caddyfile`/`upstream`）且不写入数据库；热重载加载失败仍保留旧配置
-- 入站分发与访问控制：sdk 服务键 `home` 对应本机 `we.localhost:7799`（权限名 `@`），各启用 service 键对应 `<name>.we-net.localhost:7799`；入站 handler 用 `PeerConfig.IP`（RemoteAddr）反查好友 profile 的 `allowed_services`（空集合拒绝全部），无权限返回 403 `{"error":{"code":"service_forbidden",...}}`；内部服务 `_pair` 不受限；有权限时重写 Host 后转发本机 Caddy
+- 入站分发与访问控制：sdk 服务键 `home` 对应本机 `we.localhost:7799`（权限名 `@`），各启用 service 键对应 `<name>.we-net.localhost:7799`；入站 handler 用 `PeerConfig.IP`（RemoteAddr）反查好友 profile 的 `allowed_services`（空集合拒绝全部），无权限返回 403 `{"error":{"code":"service_forbidden",...}}`；内部服务 `_pair` 不受限；有权限时重写 Host 到规范 host、把原始 Host 写入 `X-Forwarded-Host` 后转发本机 Caddy
 
 ### do_action 机制（执行类操作统一入口，参考 go-onebots）
 - 需要「执行操作」的 collection 加 `do_action` select 字段（`Required=false`），枚举为该集合支持的动作

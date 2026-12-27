@@ -51,6 +51,9 @@ func TestBuildCaddyfileWithServices(t *testing.T) {
 	if !strings.Contains(text, "http://blog.we-net.localhost:7799") || !strings.Contains(text, "http://docs.we-net.localhost:7799") {
 		t.Errorf("generated Caddyfile missing service blocks:\n%s", text)
 	}
+	if got := strings.Count(text, "request_header @welocal_forwarded_host Host {http.request.header.X-Forwarded-Host}"); got != 3 {
+		t.Errorf("generated Caddyfile forwarded-host preamble count = %d, want 3:\n%s", got, text)
+	}
 
 	custom, err := BuildCaddyfile(base, []ServiceRoute{
 		{Name: "blog", Upstream: "127.0.0.1:8080"},
@@ -87,6 +90,7 @@ func TestBuildCaddyfileWithServices(t *testing.T) {
 		"unix//tmp/well-docs.sock",
 		"127.0.0.1:9000",
 		"/.well-known/we-local.json",
+		"X-Forwarded-Host",
 	} {
 		if !strings.Contains(adapted, want) {
 			t.Errorf("adapted config missing %q", want)
@@ -309,6 +313,9 @@ handle {
 			t.Errorf("generated Caddyfile missing %q:\n%s", want, text)
 		}
 	}
+	if got := strings.Count(text, "request_header @welocal_forwarded_host Host {http.request.header.X-Forwarded-Host}"); got != 2 {
+		t.Errorf("custom Caddyfile forwarded-host preamble count = %d, want 2:\n%s", got, text)
+	}
 	if strings.Contains(text, "route {\n\t\treverse_proxy 127.0.0.1:8080") {
 		t.Errorf("custom caddyfile should replace default reverse_proxy route:\n%s", text)
 	}
@@ -334,7 +341,10 @@ func TestBuildCaddyfileCustomOnlyService(t *testing.T) {
 		t.Fatalf("BuildCaddyfile: %v", err)
 	}
 	text := string(content)
-	wantBlock := "http://static.we-net.localhost:7799 {\n\tbind 0.0.0.0\n\n\tfile_server /srv/static\n}"
+	wantBlock := "http://static.we-net.localhost:7799 {\n\tbind 0.0.0.0\n\n" +
+		"\t@welocal_forwarded_host {\n\t\theader X-Forwarded-Host *\n\t\tremote_ip 127.0.0.1 ::1\n\t}\n" +
+		"\trequest_header @welocal_forwarded_host Host {http.request.header.X-Forwarded-Host}\n" +
+		"\tfile_server /srv/static\n}"
 	if !strings.Contains(text, wantBlock) {
 		t.Errorf("custom-only service block missing:\n%s", text)
 	}

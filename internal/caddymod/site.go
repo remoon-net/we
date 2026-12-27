@@ -86,11 +86,16 @@ func BuildCaddyfileWithOptions(base []byte, services []ServiceRoute, port int, o
 	var b strings.Builder
 	b.WriteString(text)
 	for _, svc := range serviceRoutes {
-		fmt.Fprintf(&b, "\n\nhttp://%s.we-net.localhost:%d {\n\tbind 0.0.0.0\n\n%s\n}", svc.Name, port, siteBlockBody(svc))
+		fmt.Fprintf(&b, "\n\nhttp://%s.we-net.localhost:%d {\n\tbind 0.0.0.0\n\n%s%s\n}", svc.Name, port, forwardedHostPreamble, siteBlockBody(svc))
 	}
 	b.WriteString("\n")
 	return []byte(b.String()), nil
 }
+
+// forwardedHostPreamble restores the original friend-facing Host passed by
+// ServiceForwarder in X-Forwarded-Host, so upstream services see the host the
+// friend's browser used instead of the internal we-net.localhost route host.
+const forwardedHostPreamble = "\t@welocal_forwarded_host {\n\t\theader X-Forwarded-Host *\n\t\tremote_ip 127.0.0.1 ::1\n\t}\n\trequest_header @welocal_forwarded_host Host {http.request.header.X-Forwarded-Host}\n"
 
 func removeSiteBlock(text, addr string) (string, error) {
 	start := strings.Index(text, addr)
@@ -219,7 +224,7 @@ func applyHomeRoute(text string, route ServiceRoute, port int) (string, error) {
 	if !strings.Contains(block, oldRoute) {
 		return "", errors.New("we.localhost 站点块缺少默认主页路由")
 	}
-	newRoute := "\thandle /.well-known/we-local.json {\n\t\twelocal_home\n\t}\n" + siteBlockBody(route)
+	newRoute := forwardedHostPreamble + "\thandle /.well-known/we-local.json {\n\t\twelocal_home\n\t}\n" + siteBlockBody(route)
 	updated := strings.Replace(block, oldRoute, newRoute, 1)
 	return text[:start] + updated + text[end+1:], nil
 }

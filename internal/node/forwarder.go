@@ -40,6 +40,8 @@ func (f *ServiceForwarder) SetAddr(addr string) {
 
 // Handler returns an inbound service handler that rewrites Host to
 // targetHost (with the local Caddy port) and reverse-proxies to local Caddy.
+// The original Host is kept in X-Forwarded-Host so local Caddy can restore it
+// for the upstream service.
 func (f *ServiceForwarder) Handler(targetHost string) http.Handler {
 	hostHeader := targetHost
 	if f.port != "" {
@@ -48,7 +50,11 @@ func (f *ServiceForwarder) Handler(targetHost string) http.Handler {
 	target := &url.URL{Scheme: "http", Host: f.addr}
 	proxy := &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
+			originalHost := pr.In.Host
 			pr.SetURL(target)
+			if originalHost != "" {
+				pr.Out.Header.Set("X-Forwarded-Host", originalHost)
+			}
 			pr.Out.Host = hostHeader
 		},
 		Transport: f.transport,

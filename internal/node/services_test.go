@@ -119,6 +119,7 @@ func TestServiceForwarderRewritesHost(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "http://blog.alice.we.localhost/hello?x=1", strings.NewReader("payload"))
 		req.Host = "blog.alice.we.localhost"
 		req.Header.Set("X-Req", "value")
+		req.Header.Set("X-Forwarded-Host", "spoofed.example")
 		rec := httptest.NewRecorder()
 		fwd.Handler(tc.targetHost).ServeHTTP(rec, req)
 
@@ -130,6 +131,9 @@ func TestServiceForwarderRewritesHost(t *testing.T) {
 		}
 		if got.header.Get("X-Req") != "value" {
 			t.Errorf("forwarded headers = %v", got.header)
+		}
+		if want := "blog.alice.we.localhost"; got.header.Get("X-Forwarded-Host") != want {
+			t.Errorf("forwarded X-Forwarded-Host = %q, want %q", got.header.Get("X-Forwarded-Host"), want)
 		}
 	}
 }
