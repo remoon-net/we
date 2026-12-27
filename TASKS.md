@@ -185,7 +185,8 @@
       - 验证：`go test ./...`、`go build ./...`、`go vet ./...`、`gofmt -l .`、`pnpm -C web check`、`pnpm -C web build` 通过（新增 store 迁移/关系校验测试、访问控制单测与集成/e2e 权限配置；Svelte autofixer 无问题）
 
 ## 后续阶段（待细化）
-- 暂无（iOS 不考虑，见 SPEC.md「不做」）
+- [ ] T27 自更新（待细化）：桌面端应用自更新
+- iOS 不考虑，见 SPEC.md「不做」
 
 ## 完成定义
 - [x] 所有 AC 通过
