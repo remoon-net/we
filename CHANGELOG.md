@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.0] - 2026-12-27
+
+- 变更: 适配 we-local 0.5.0（隧道多路复用切换为 smux，sdk.Node 移除内置 services 与 `Do` / `Fetch`，仅保留 `Listen` / `OpenStream`）
+- 变更: 新增 `internal/tunnelhttp`，we 自行实现隧道上的出站 HTTP 客户端与入站 Host 路由/服务分发，不再依赖 `we-local/gateway`
+
 ## [0.5.5] - 2026-12-27
 
 - 修复: 反向代理经隧道转发时向上游服务透传好友实际访问的原始 Host（放入 `X-Forwarded-Host` 并在本机 Caddy 站点块入口还原），避免上游生成指向 `we-net.localhost` 的绝对链接与重定向；本机直连行为保持不变
