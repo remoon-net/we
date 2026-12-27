@@ -7,11 +7,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"log"
 	"net"
 	"net/http"
+	"net/http/httputil"
 	"net/url"
 	"os"
 	"os/signal"
@@ -201,7 +201,7 @@ func run() error {
 	caddymod.SetRuntime(&caddymod.Runtime{
 		PB:     pbHandler,
 		Web:    webHandler,
-		Tunnel: newTunnelHandler(tunnelNode),
+		Tunnel: newTunnelHandler(tunnelHTTP),
 		Whip: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			relay.ServeWhip(r.Context(), w, r, sdkNode.HandleCarrier)
 		}),
@@ -784,10 +784,6 @@ func (emptyNodeConfig) DefaultProfile() string            { return "" }
 func (emptyNodeConfig) Peers() []sdk.PeerConfig           { return nil }
 func (emptyNodeConfig) Device() (*sdk.DeviceConfig, bool) { return nil, false }
 
-type tunnelDoer interface {
-	Do(*http.Request) (*http.Response, error)
-}
-
 type tunnelHTTPNode struct {
 	*sdk.Node
 	http *tunnelhttp.Node
@@ -797,51 +793,44 @@ func (n *tunnelHTTPNode) Do(req *http.Request) (*http.Response, error) {
 	return n.http.Do(req)
 }
 
-func newTunnelHandler(node tunnelDoer) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		outURL := *r.URL
-		outReq := r.Clone(r.Context())
-		outReq.URL = &outURL
-		outReq.RequestURI = ""
-
-		host, port := splitHostport(r.Host)
-		if host == "" {
-			writeJSONError(w, http.StatusNotFound, "invalid_host", "无效的 Host")
-			return
-		}
-		if strings.HasSuffix(host, ".we.localhost") && strings.Count(host, ".") == 2 {
-			host = "home." + host
-		}
-		if port != "" {
-			outReq.URL.Host = net.JoinHostPort(host, port)
-		} else {
-			outReq.URL.Host = host
-		}
-		outReq.URL.Scheme = "http"
-		outReq.Host = outReq.URL.Host
-
-		resp, err := node.Do(outReq)
-		if err != nil {
+func newTunnelHandler(transport http.RoundTripper) http.Handler {
+	proxy := &httputil.ReverseProxy{
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			target, _ := tunnelTargetHost(pr.In.Host)
+			pr.Out.URL.Scheme = "http"
+			pr.Out.URL.Host = target
+			pr.Out.Host = target
+		},
+		Transport: transport,
+		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
 			if errors.Is(err, sdk.ErrPeerNotConnected) {
 				writeJSONError(w, http.StatusBadGateway, "friend_offline", "好友未连接")
 				return
 			}
 			writeJSONError(w, http.StatusBadGateway, "tunnel_unavailable", err.Error())
+		},
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := tunnelTargetHost(r.Host); !ok {
+			writeJSONError(w, http.StatusNotFound, "invalid_host", "无效的 Host")
 			return
 		}
-		defer resp.Body.Close()
-
-		for k, values := range resp.Header {
-			if isHopByHopHeader(k) {
-				continue
-			}
-			for _, v := range values {
-				w.Header().Add(k, v)
-			}
-		}
-		w.WriteHeader(resp.StatusCode)
-		_, _ = io.Copy(w, resp.Body)
+		proxy.ServeHTTP(w, r)
 	})
+}
+
+func tunnelTargetHost(rawHost string) (string, bool) {
+	host, port := splitHostport(rawHost)
+	if host == "" {
+		return "", false
+	}
+	if strings.HasSuffix(host, ".we.localhost") && strings.Count(host, ".") == 2 {
+		host = "home." + host
+	}
+	if port != "" {
+		return net.JoinHostPort(host, port), true
+	}
+	return host, true
 }
 
 func splitHostport(raw string) (string, string) {
@@ -851,15 +840,6 @@ func splitHostport(raw string) (string, string) {
 	}
 	host = strings.TrimSuffix(strings.ToLower(host), ".")
 	return host, port
-}
-
-func isHopByHopHeader(key string) bool {
-	switch http.CanonicalHeaderKey(key) {
-	case "Connection", "Keep-Alive", "Proxy-Authenticate", "Proxy-Authorization",
-		"Te", "Trailer", "Transfer-Encoding", "Upgrade":
-		return true
-	}
-	return false
 }
 
 func writeJSONError(w http.ResponseWriter, status int, code, message string) {

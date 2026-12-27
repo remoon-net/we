@@ -154,7 +154,8 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
   ```
   `services` 按请求好友的 profile `allowed_services` 过滤并按该数组顺序返回，按 profile 缓存（本地请求返回全部启用服务，按 `name` 排序）
   服务只给名字、不给绝对 URL（访问者按自己当前 Host 拼，避免别名泄漏）
-- 入站（好友→我）：隧道 → sdk ServeSession 按 service 分发 → 重写 Host 为本机 Caddy 对应 host（原始好友 Host 放入 `X-Forwarded-Host`）→ Caddy 反代（站点块入口还原原始 Host 给 upstream）
+- 入站（好友→我）：隧道 → sdk Node.Listen → 按 service 分发 → 重写 Host 为本机 Caddy 对应 host（原始好友 Host 放入 `X-Forwarded-Host`）→ Caddy 反代（站点块入口还原原始 Host 给 upstream）
+- 出站（我→好友）：Caddy `welocal_tunnel` 把 `<service>.<friend>.we.localhost`（`<friend>.we.localhost` 自动补 `home.`）经隧道转发到好友；转发使用 `httputil.ReverseProxy`，保留 `Upgrade`/`Connection`，支持 WebSocket 等 101 协议升级并双向转发；入站 Caddy 反代同样透传 Upgrade
 
 ### 数据模型（阶段 1，PocketBase collections）
 - `settings`（KV 集合，`key` + `value`，缺省自动创建默认 key）

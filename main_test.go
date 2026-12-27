@@ -1,12 +1,14 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -20,20 +22,23 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/egoist/mygo"
 
+	"remoon.net/we-local/carrier"
 	"remoon.net/we-local/sdk"
+	"remoon.net/we-local/tunnel"
 	"remoon.net/we/internal/caddymod"
 	"remoon.net/we/internal/friendinfo"
 	"remoon.net/we/internal/mobileui"
 	"remoon.net/we/internal/pair"
 	"remoon.net/we/internal/store"
+	"remoon.net/we/internal/tunnelhttp"
 )
 
-type recordingDoer struct {
+type recordingTransport struct {
 	host string
 	err  error
 }
 
-func (d *recordingDoer) Do(req *http.Request) (*http.Response, error) {
+func (d *recordingTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	d.host = req.URL.Host
 	if d.err != nil {
 		return nil, d.err
@@ -46,7 +51,7 @@ func (d *recordingDoer) Do(req *http.Request) (*http.Response, error) {
 }
 
 func TestTunnelHandlerMapsFriendHome(t *testing.T) {
-	doer := &recordingDoer{}
+	doer := &recordingTransport{}
 	handler := newTunnelHandler(doer)
 
 	req := httptest.NewRequest(http.MethodGet, "http://alice.we.localhost:7799/", nil)
@@ -62,7 +67,7 @@ func TestTunnelHandlerMapsFriendHome(t *testing.T) {
 }
 
 func TestTunnelHandlerKeepsServiceHost(t *testing.T) {
-	doer := &recordingDoer{}
+	doer := &recordingTransport{}
 	handler := newTunnelHandler(doer)
 
 	req := httptest.NewRequest(http.MethodGet, "http://blog.alice.we.localhost:7799/", nil)
@@ -78,7 +83,7 @@ func TestTunnelHandlerKeepsServiceHost(t *testing.T) {
 }
 
 func TestTunnelHandlerReportsUnavailable(t *testing.T) {
-	doer := &recordingDoer{err: errors.New("unknown friend")}
+	doer := &recordingTransport{err: errors.New("unknown friend")}
 	handler := newTunnelHandler(doer)
 
 	req := httptest.NewRequest(http.MethodGet, "http://blog.alice.we.localhost:7799/", nil)
@@ -91,7 +96,7 @@ func TestTunnelHandlerReportsUnavailable(t *testing.T) {
 }
 
 func TestTunnelHandlerReportsFriendOffline(t *testing.T) {
-	doer := &recordingDoer{err: fmt.Errorf("dial: %w", sdk.ErrPeerNotConnected)}
+	doer := &recordingTransport{err: fmt.Errorf("dial: %w", sdk.ErrPeerNotConnected)}
 	handler := newTunnelHandler(doer)
 
 	req := httptest.NewRequest(http.MethodGet, "http://blog.alice.we.localhost:7799/", nil)
@@ -105,6 +110,166 @@ func TestTunnelHandlerReportsFriendOffline(t *testing.T) {
 		t.Fatalf("body = %q, want friend_offline 好友未连接", body)
 	}
 }
+
+func TestTunnelHandlerForwardsWebSocketUpgrade(t *testing.T) {
+	dialSess, acceptSess := newTestTunnelSessionPair(t)
+
+	wsHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.EqualFold(r.Header.Get("Upgrade"), "websocket") {
+			http.Error(w, "upgrade required", http.StatusUpgradeRequired)
+			return
+		}
+		hj, ok := w.(http.Hijacker)
+		if !ok {
+			http.Error(w, "hijack unavailable", http.StatusInternalServerError)
+			return
+		}
+		conn, brw, err := hj.Hijack()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		_, _ = brw.WriteString("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
+		_ = brw.Flush()
+		buf := make([]byte, 64)
+		n, err := brw.Read(buf)
+		if err != nil || n == 0 {
+			return
+		}
+		_, _ = conn.Write(append([]byte("echo:"), buf[:n]...))
+	})
+
+	hostNode, err := tunnelhttp.NewNode(tunnelhttp.NodeConfig{
+		Services: map[string]http.Handler{"ws": wsHandler},
+	})
+	if err != nil {
+		t.Fatalf("host tunnelhttp.NewNode: %v", err)
+	}
+	serveCtx, cancelServe := context.WithCancel(context.Background())
+	t.Cleanup(cancelServe)
+	go func() {
+		_ = hostNode.ServeListener(serveCtx, &sessionStreamListener{ctx: serveCtx, sess: acceptSess})
+	}()
+
+	visitorNode, err := tunnelhttp.NewNode(tunnelhttp.NodeConfig{
+		OpenStream: func(ctx context.Context, friend string) (net.Conn, error) {
+			if friend != "alice" {
+				return nil, fmt.Errorf("%w: %s", sdk.ErrUnknownPeer, friend)
+			}
+			return dialSess.OpenStream(ctx)
+		},
+	})
+	if err != nil {
+		t.Fatalf("visitor tunnelhttp.NewNode: %v", err)
+	}
+	srv := httptest.NewServer(newTunnelHandler(visitorNode))
+	t.Cleanup(srv.Close)
+
+	conn, err := net.Dial("tcp", strings.TrimPrefix(srv.URL, "http://"))
+	if err != nil {
+		t.Fatalf("dial proxy: %v", err)
+	}
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+
+	_, err = fmt.Fprintf(conn, "GET /ws HTTP/1.1\r\nHost: ws.alice.we.localhost:7799\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n")
+	if err != nil {
+		t.Fatalf("write handshake: %v", err)
+	}
+	br := bufio.NewReader(conn)
+	statusLine, err := br.ReadString('\n')
+	if err != nil {
+		t.Fatalf("read status line: %v", err)
+	}
+	if !strings.Contains(statusLine, "101") {
+		t.Fatalf("status line = %q, want 101", strings.TrimSpace(statusLine))
+	}
+	sawUpgrade := false
+	for {
+		line, err := br.ReadString('\n')
+		if err != nil {
+			t.Fatalf("read response headers: %v", err)
+		}
+		if strings.TrimSpace(line) == "" {
+			break
+		}
+		if strings.HasPrefix(strings.ToLower(line), "upgrade:") && strings.Contains(strings.ToLower(line), "websocket") {
+			sawUpgrade = true
+		}
+	}
+	if !sawUpgrade {
+		t.Fatal("101 response missing Upgrade: websocket header")
+	}
+
+	if _, err := conn.Write([]byte("ping")); err != nil {
+		t.Fatalf("write websocket payload: %v", err)
+	}
+	reply := make([]byte, len("echo:ping"))
+	if _, err := io.ReadFull(br, reply); err != nil {
+		t.Fatalf("read websocket echo: %v", err)
+	}
+	if string(reply) != "echo:ping" {
+		t.Fatalf("echo = %q, want echo:ping", reply)
+	}
+}
+
+func newTestTunnelSessionPair(t *testing.T) (*tunnel.Session, *tunnel.Session) {
+	t.Helper()
+	pair := carrier.NewMemoryPair(64)
+	hostID, err := tunnel.GenerateIdentity()
+	if err != nil {
+		t.Fatalf("generate host identity: %v", err)
+	}
+	visitorID, err := tunnel.GenerateIdentity()
+	if err != nil {
+		t.Fatalf("generate visitor identity: %v", err)
+	}
+	type outcome struct {
+		sess *tunnel.Session
+		err  error
+	}
+	acceptCh := make(chan outcome, 1)
+	go func() {
+		sess, err := tunnel.Accept(context.Background(), pair.A, tunnel.AcceptConfig{
+			Identity:         hostID,
+			PeerPublic:       visitorID.Public,
+			PairingCode:      "123456",
+			TransportMode:    tunnel.TransportRelay,
+			HandshakeTimeout: 2 * time.Second,
+			Session:          tunnel.SessionConfig{IdleTimeout: -1},
+		})
+		acceptCh <- outcome{sess: sess, err: err}
+	}()
+	dialSess, err := tunnel.Dial(context.Background(), pair.B, tunnel.DialConfig{
+		Identity:         visitorID,
+		PeerPublic:       hostID.Public,
+		PairingCode:      "123456",
+		HandshakeTimeout: 2 * time.Second,
+		Session:          tunnel.SessionConfig{IdleTimeout: -1},
+	})
+	if err != nil {
+		t.Fatalf("tunnel.Dial: %v", err)
+	}
+	res := <-acceptCh
+	if res.err != nil {
+		_ = dialSess.Close()
+		t.Fatalf("tunnel.Accept: %v", res.err)
+	}
+	t.Cleanup(func() {
+		_ = dialSess.Close()
+		_ = res.sess.Close()
+	})
+	return dialSess, res.sess
+}
+
+type sessionStreamListener struct {
+	ctx  context.Context
+	sess *tunnel.Session
+}
+
+func (l *sessionStreamListener) Accept() (net.Conn, error) { return l.sess.AcceptStream(l.ctx) }
+func (l *sessionStreamListener) Close() error              { return nil }
+func (l *sessionStreamListener) Addr() net.Addr            { return &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)} }
 
 func TestStaticWebHandlerFallback(t *testing.T) {
 	fsys := fstest.MapFS{

@@ -2,6 +2,8 @@ package tunnelhttp
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net"
 	"net/http"
 )
@@ -40,6 +42,22 @@ func NewNode(cfg NodeConfig) (*Node, error) {
 // tunnel and returns the response.
 func (n *Node) Do(req *http.Request) (*http.Response, error) {
 	return n.client.Do(req)
+}
+
+// RoundTrip sends req over the friend's tunnel without stripping hop-by-hop
+// headers, so reverse-proxy callers can tunnel WebSocket upgrades. The request
+// URL host must be <service>.<friend>.<domain>.
+func (n *Node) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req == nil || req.URL == nil {
+		return nil, errors.New("tunnelhttp: nil request")
+	}
+	if req.URL.Scheme != "http" {
+		return nil, fmt.Errorf("%w: unsupported scheme %q", ErrInvalidHost, req.URL.Scheme)
+	}
+	if _, _, err := parseHost(req.URL.Host, n.client.domain); err != nil {
+		return nil, err
+	}
+	return n.client.transport.RoundTrip(req)
 }
 
 // SetServicesFunc installs a live inbound service provider consulted on every
