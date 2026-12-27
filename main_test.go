@@ -50,7 +50,7 @@ func (d *recordingTransport) RoundTrip(req *http.Request) (*http.Response, error
 	}, nil
 }
 
-func TestTunnelHandlerMapsFriendHome(t *testing.T) {
+func TestTunnelHandlerKeepsFriendHomeHost(t *testing.T) {
 	doer := &recordingTransport{}
 	handler := newTunnelHandler(doer)
 
@@ -58,11 +58,58 @@ func TestTunnelHandlerMapsFriendHome(t *testing.T) {
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
-	if doer.host != "home.alice.we.localhost:7799" {
+	if doer.host != "alice.we.localhost:7799" {
 		t.Fatalf("forwarded host = %q", doer.host)
 	}
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+}
+
+func TestTunnelHandlerRoutesFriendHome(t *testing.T) {
+	dialSess, acceptSess := newTestTunnelSessionPair(t)
+	hostNode, err := tunnelhttp.NewNode(tunnelhttp.NodeConfig{
+		Services: map[string]http.Handler{
+			"@": http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_, _ = io.WriteString(w, r.Host)
+			}),
+		},
+	})
+	if err != nil {
+		t.Fatalf("host tunnelhttp.NewNode: %v", err)
+	}
+	serveCtx, cancelServe := context.WithCancel(context.Background())
+	t.Cleanup(cancelServe)
+	go func() {
+		_ = hostNode.ServeListener(serveCtx, &sessionStreamListener{ctx: serveCtx, sess: acceptSess})
+	}()
+	visitorNode, err := tunnelhttp.NewNode(tunnelhttp.NodeConfig{
+		OpenStream: func(ctx context.Context, friend string) (net.Conn, error) {
+			return dialSess.OpenStream(ctx)
+		},
+	})
+	if err != nil {
+		t.Fatalf("visitor tunnelhttp.NewNode: %v", err)
+	}
+	srv := httptest.NewServer(newTunnelHandler(visitorNode))
+	t.Cleanup(srv.Close)
+
+	req, err := http.NewRequest(http.MethodGet, srv.URL+"/", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Host = "alice.we.localhost:7799"
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("request through tunnel: %v", err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.StatusCode != http.StatusOK || string(body) != "alice.we.localhost:7799" {
+		t.Fatalf("friend home response = %d %q, want 200 alice.we.localhost:7799", resp.StatusCode, body)
 	}
 }
 
@@ -1060,7 +1107,7 @@ func TestFriendServicesRouteRegistered(t *testing.T) {
 	if payload.Port != 7799 || len(payload.Services) != 1 || payload.Services[0].Name != "blog" || payload.Services[0].Title != "博客" {
 		t.Fatalf("unexpected friend services payload: %s", raw)
 	}
-	if doer.req == nil || doer.req.URL.String() != "http://home.alice.we.localhost/.well-known/we-local.json" {
+	if doer.req == nil || doer.req.URL.String() != "http://alice.we.localhost/.well-known/we-local.json" {
 		t.Fatalf("unexpected tunnel request: %#v", doer.req)
 	}
 

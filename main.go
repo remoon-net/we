@@ -824,9 +824,6 @@ func tunnelTargetHost(rawHost string) (string, bool) {
 	if host == "" {
 		return "", false
 	}
-	if strings.HasSuffix(host, ".we.localhost") && strings.Count(host, ".") == 2 {
-		host = "home." + host
-	}
 	if port != "" {
 		return net.JoinHostPort(host, port), true
 	}

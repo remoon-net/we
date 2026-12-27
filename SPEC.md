@@ -68,7 +68,7 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
 ### 阶段 7：策略方案服务访问控制（已完成）
 - `profiles` 新增多选 relation `allowed_services`（关联 `services` 记录，`CascadeDelete=false`，删除服务时自动从 profile 中移除）；为空表示该 profile 下好友不能访问任何服务
 - 迁移预置 `@` 主页服务（`enabled=true`，`upstream`/`caddyfile` 为空表示使用内置主页）；仅默认 profile 预设允许 `@`，存量非默认 profile 保持为空（升级后严格拒绝，需手动配置）
-- 协调器为每个好友分配稳定唯一的 loopback peer IP（sdk `PeerConfig.IP`），入站请求按 RemoteAddr 反查好友→profile→allowed_services 鉴权；`home` 入站服务映射 `@` 权限；无权限返回 403 `service_forbidden`；内部服务 `_pair` 不受限；profile 或服务权限变更后立即生效（无需重建 peer/服务 handler）
+- 协调器为每个好友分配稳定唯一的 loopback peer IP（sdk `PeerConfig.IP`），入站请求按 RemoteAddr 反查好友→profile→allowed_services 鉴权；无权限返回 403 `service_forbidden`；内部服务 `_pair` 不受限；profile 或服务权限变更后立即生效（无需重建 peer/服务 handler）
 
 ### 不做（Non-goals）
 - 不做 iOS 移动端
@@ -94,7 +94,7 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
   - 启动时按 store 加载 sdk 节点：`settings.stun_urls`、启用的 `friends`（alias + X25519 身份 + peer_public + psk/pairing_code + whip_urls）、未禁用的 `linkers`（linker URL）生效
   - 经 PB CRUD/PATCH 增删改好友、修改 STUN、启停 linker 后 sdk 节点动态更新；`friends`/`linkers` 的 `do_action` `reconnect` / `disconnect` 执行后字段清空且连接行为生效；`linkers.status` 反映配置态（`connecting` / `stopped` / `disabled`）
   - 启用的 services 生成 `<service>.we-net.localhost` 反代到对应 upstream；启用 `@` 时 `we.localhost` 主页反代其 upstream，否则内置 `welocal_home`；`/.well-known/we-local.json` 始终由 `welocal_home` 提供；配置变化或 `do_action=reload` 后立即热重载，`do_action` 清空
-  - 入站隧道按 service 分发并重写 Host 到本机 Caddy 对应 host：好友可访问我的主页（`home`）与启用服务，未启用或不存在的服务不可访问
+  - 入站隧道按 service 分发并重写 Host 到本机 Caddy 对应 host：好友可访问我的主页（`@`）与启用服务，未启用或不存在的服务不可访问
   - 双实例（或本地 relay 集成测试）互访主页与服务通过；`go test ./...` 与仓库全量检查通过
 - AC-3（阶段 3）：
   - `pnpm -C web build` 产物可在 `we-net.localhost:7799` 根路径（非 `/api`）访问，`trailingSlash='always'`，页面为 SPA 模式
@@ -155,7 +155,7 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
   `services` 按请求好友的 profile `allowed_services` 过滤并按该数组顺序返回，按 profile 缓存（本地请求返回全部启用服务，按 `name` 排序）
   服务只给名字、不给绝对 URL（访问者按自己当前 Host 拼，避免别名泄漏）
 - 入站（好友→我）：隧道 → sdk Node.Listen → 按 service 分发 → 重写 Host 为本机 Caddy 对应 host（原始好友 Host 放入 `X-Forwarded-Host`）→ Caddy 反代（站点块入口还原原始 Host 给 upstream）
-- 出站（我→好友）：Caddy `welocal_tunnel` 把 `<service>.<friend>.we.localhost`（`<friend>.we.localhost` 自动补 `home.`）经隧道转发到好友；转发使用 `httputil.ReverseProxy`，保留 `Upgrade`/`Connection`，支持 WebSocket 等 101 协议升级并双向转发；入站 Caddy 反代同样透传 Upgrade
+- 出站（我→好友）：Caddy `welocal_tunnel` 把 `<service>.<friend>.we.localhost` 经隧道转发到好友；`<friend>.we.localhost` 直接作为好友主页（隐式 service `@`）转发；`home.<friend>.we.localhost` 只是普通服务名 `home`，与其它服务无特殊区别；转发使用 `httputil.ReverseProxy`，保留 `Upgrade`/`Connection`，支持 WebSocket 等 101 协议升级并双向转发；入站 Caddy 反代同样透传 Upgrade
 
 ### 数据模型（阶段 1，PocketBase collections）
 - `settings`（KV 集合，`key` + `value`，缺省自动创建默认 key）
@@ -224,7 +224,7 @@ PATCH  /api/collections/linkers/records/{id}      {name?, disabled?, status?, li
 DELETE /api/collections/linkers/records/{id}
 ```
 - 好友连接状态（管理面板用只读接口）：`GET /api/welocal/friends/status`，返回 `{items: [{id, alias, state, connected, transport, inbound, outbound, session_id?}]}`（`state` 为 `disconnected`/`connecting`/`relay`/`direct`，前端展示为 未连接/连接中/中继/直连；好友连接按需建立，空闲且未在拨号时为 `disconnected`，请求正在等待建连时为 `connecting`；`transport` 为 `relay`/`direct` 或空；状态来自 sdk `PeerStatuses()`）；隧道未就绪 503、读取好友失败 500，错误结构沿用 `{"status","message","data"}`
-- 好友服务发现（管理面板用只读接口）：`GET /api/welocal/friends/{id}/services`，服务端经 sdk 隧道请求好友 `http://home.<alias>.we.localhost/.well-known/we-local.json`，返回 `{port, services: [{name, title, description}]}`（`port` 为当前本机服务端口，供前端拼接服务访问地址）；好友不存在 404、好友禁用 409、隧道或好友响应异常 502，错误结构沿用 `{"status","message","data"}`
+- 好友服务发现（管理面板用只读接口）：`GET /api/welocal/friends/{id}/services`，服务端经 sdk 隧道请求好友 `http://<alias>.we.localhost/.well-known/we-local.json`，返回 `{port, services: [{name, title, description}]}`（`port` 为当前本机服务端口，供前端拼接服务访问地址）；好友不存在 404、好友禁用 409、隧道或好友响应异常 502，错误结构沿用 `{"status","message","data"}`
 - 鉴权：Go 中间件（PB `OnServe` 挂到 Router）识别本地 loopback 请求，自动注入首个 superuser 上下文以通过 collection API rules；`InstallFunc` 内创建初始 superuser（`admin@we-net.localhost` / `admin@we-net.localhost`）
 - 好友的 `identity_private` / `psk` 为 `hidden` 字段（非 superuser API 不返回；本地 loopback 自动 superuser 及 Admin UI 可见）；`has_psk` 供面板展示；POST 创建好友时经 PB `OnRecordCreateRequest` hook 服务端生成 per-peer X25519 密钥对（`identity_private` / `identity_public`）
 - 错误响应沿用 PB 默认结构 `{"status","message","data"}`：字段校验失败 400、记录未找到 404、唯一约束冲突 400（PB 行为）
@@ -242,7 +242,7 @@ DELETE /api/collections/linkers/records/{id}
   - 服务站点块与 `@` 反代块入口：来自本机 loopback 且带 `X-Forwarded-Host` 的请求把 Host 还原为该值（保留端口，即好友实际访问的 Host）后再反代；本机直连保持 `<name>.we-net.localhost:7799` / `we.localhost:7799`
   - Caddy 标准模块随应用注册（支持 `file_server`、`handle`、`respond` 等标准指令）
   - 服务保存前（create/update validate hook）用当前全部启用服务 + 候选记录生成完整 Caddyfile 并通过 Caddyfile adapter 校验，非法配置返回 400（字段 `caddyfile`/`upstream`）且不写入数据库；热重载加载失败仍保留旧配置
-- 入站分发与访问控制：sdk 服务键 `home` 对应本机 `we.localhost:7799`（权限名 `@`），各启用 service 键对应 `<name>.we-net.localhost:7799`；入站 handler 用 `PeerConfig.IP`（RemoteAddr）反查好友 profile 的 `allowed_services`（空集合拒绝全部），无权限返回 403 `{"error":{"code":"service_forbidden",...}}`；内部服务 `_pair` 不受限；有权限时重写 Host 到规范 host、把原始 Host 写入 `X-Forwarded-Host` 后转发本机 Caddy
+- 入站分发与访问控制：sdk 服务键 `@` 对应本机 `we.localhost:7799`，各启用 service 键对应 `<name>.we-net.localhost:7799`（`home` 只是普通服务名）；入站 handler 用 `PeerConfig.IP`（RemoteAddr）反查好友 profile 的 `allowed_services`（空集合拒绝全部），无权限返回 403 `{"error":{"code":"service_forbidden",...}}`；内部服务 `_pair` 不受限；有权限时重写 Host 到规范 host、把原始 Host 写入 `X-Forwarded-Host` 后转发本机 Caddy
 
 ### do_action 机制（执行类操作统一入口，参考 go-onebots）
 - 需要「执行操作」的 collection 加 `do_action` select 字段（`Required=false`），枚举为该集合支持的动作

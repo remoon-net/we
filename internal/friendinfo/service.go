@@ -188,7 +188,7 @@ func (s *Service) fetch(ctx context.Context, alias string) (wellKnown, int, stri
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://home."+alias+".we.localhost"+friendWellKnownPath, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+alias+".we.localhost"+friendWellKnownPath, nil)
 	if err != nil {
 		return wellKnown{}, http.StatusInternalServerError, "构造请求失败"
 	}

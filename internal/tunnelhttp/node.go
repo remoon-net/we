@@ -38,15 +38,15 @@ func NewNode(cfg NodeConfig) (*Node, error) {
 	return &Node{client: client, host: host}, nil
 }
 
-// Do sends req addressed to <service>.<friend>.<domain> through the friend's
-// tunnel and returns the response.
+// Do sends req addressed to <service>.<friend>.<domain> or <friend>.<domain>
+// through the friend's tunnel and returns the response.
 func (n *Node) Do(req *http.Request) (*http.Response, error) {
 	return n.client.Do(req)
 }
 
 // RoundTrip sends req over the friend's tunnel without stripping hop-by-hop
 // headers, so reverse-proxy callers can tunnel WebSocket upgrades. The request
-// URL host must be <service>.<friend>.<domain>.
+// URL host must be <service>.<friend>.<domain> or <friend>.<domain>.
 func (n *Node) RoundTrip(req *http.Request) (*http.Response, error) {
 	if req == nil || req.URL == nil {
 		return nil, errors.New("tunnelhttp: nil request")

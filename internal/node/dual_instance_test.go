@@ -183,13 +183,13 @@ func TestDualInstanceTunnelInterop(t *testing.T) {
 		return ""
 	}
 
-	if body := doGet(nodeA, "home.b.we.localhost", "/hello", http.StatusOK); body != "B|we.localhost|/hello" {
+	if body := doGet(nodeA, "b.we.localhost", "/hello", http.StatusOK); body != "B|we.localhost|/hello" {
 		t.Errorf("A->B home body = %q", body)
 	}
 	if body := doGet(nodeA, "docs.b.we.localhost", "/docs?x=1", http.StatusOK); body != "B|docs.we-net.localhost|/docs?x=1" {
 		t.Errorf("A->B docs body = %q", body)
 	}
-	if body := doGet(nodeB, "home.a.we.localhost", "/", http.StatusOK); body != "A|we.localhost|/" {
+	if body := doGet(nodeB, "a.we.localhost", "/", http.StatusOK); body != "A|we.localhost|/" {
 		t.Errorf("B->A home body = %q", body)
 	}
 	if body := doGet(nodeB, "blog.a.we.localhost", "/posts", http.StatusOK); body != "A|blog.we-net.localhost|/posts" {
@@ -228,7 +228,7 @@ func TestDualInstanceTunnelInterop(t *testing.T) {
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://home.b.we.localhost/offline", nil)
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://b.we.localhost/offline", nil)
 		_, err := clientA.Do(req)
 		cancel()
 		if err != nil {
@@ -250,7 +250,7 @@ func TestDualInstanceTunnelInterop(t *testing.T) {
 	if enabled, _ := reenabled["enabled"].(bool); !enabled {
 		t.Errorf("re-enable response enabled = %v, want true", reenabled["enabled"])
 	}
-	if body := doGet(nodeA, "home.b.we.localhost", "/again", http.StatusOK); body != "B|we.localhost|/again" {
+	if body := doGet(nodeA, "b.we.localhost", "/again", http.StatusOK); body != "B|we.localhost|/again" {
 		t.Errorf("A->B home after re-enable body = %q", body)
 	}
 
@@ -264,7 +264,7 @@ func TestDualInstanceTunnelInterop(t *testing.T) {
 	if action, _ := reconnected["do_action"].(string); action != "" {
 		t.Errorf("reconnect response do_action = %q, want empty", action)
 	}
-	if body := doGet(nodeA, "home.b.we.localhost", "/reconnected", http.StatusOK); body != "B|we.localhost|/reconnected" {
+	if body := doGet(nodeA, "b.we.localhost", "/reconnected", http.StatusOK); body != "B|we.localhost|/reconnected" {
 		t.Errorf("A->B home after reconnect body = %q", body)
 	}
 }

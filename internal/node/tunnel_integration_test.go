@@ -295,7 +295,7 @@ func TestInboundTunnelServiceDispatch(t *testing.T) {
 		return ""
 	}
 
-	if body := get("home.host.we.localhost", "/hello?x=1", http.StatusOK); body != "we.localhost|/hello?x=1" {
+	if body := get("host.we.localhost", "/hello?x=1", http.StatusOK); body != "we.localhost|/hello?x=1" {
 		t.Errorf("home body = %q", body)
 	}
 	if body := get("blog.host.we.localhost", "/posts?p=2", http.StatusOK); body != "blog.we-net.localhost|/posts?p=2" {

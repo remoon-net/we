@@ -38,8 +38,8 @@ func TestCoordinatorServicesSync(t *testing.T) {
 		t.Fatalf("Sync: %v", err)
 	}
 	handlers := c.serviceHandlers()
-	if keys := serviceKeys(handlers); !reflect.DeepEqual(keys, []string{"blog", "home"}) {
-		t.Fatalf("service keys = %v, want [blog home]", keys)
+	if keys := serviceKeys(handlers); !reflect.DeepEqual(keys, []string{"@", "blog", "home"}) {
+		t.Fatalf("service keys = %v, want [@ blog home]", keys)
 	}
 	for key, handler := range handlers {
 		if handler == nil {
@@ -64,7 +64,7 @@ func TestCoordinatorServicesSync(t *testing.T) {
 		t.Fatalf("Sync after service change: %v", err)
 	}
 	handlers = c.serviceHandlers()
-	if keys := serviceKeys(handlers); !reflect.DeepEqual(keys, []string{"docs", "home"}) {
+	if keys := serviceKeys(handlers); !reflect.DeepEqual(keys, []string{"@", "docs"}) {
 		t.Fatalf("service keys after change = %v", keys)
 	}
 

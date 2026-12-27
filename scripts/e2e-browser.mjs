@@ -192,7 +192,7 @@ window.__open = async (cfg) => {
   if (node) { await node.close(); node = null; }
   if (cfg.device) {
     cfg.device.services = {
-      home: async () => new Response(JSON.stringify({ name: 'browser-wasm', from: 'browser' }), {
+      '@': async () => new Response(JSON.stringify({ name: 'browser-wasm', from: 'browser' }), {
         status: 200,
         headers: { 'content-type': 'application/json', 'x-from': 'browser-wasm' },
       }),
@@ -663,7 +663,7 @@ async function main() {
             );
             if (blog.status !== 200 || blog.text !== upstream.hello) return false;
             const home = await page.evaluate(() =>
-              window.__fetchText('http://home.host.we.localhost/.well-known/we-local.json')
+              window.__fetchText('http://host.we.localhost/.well-known/we-local.json')
             );
             if (home.status !== 200) return false;
             const data = JSON.parse(home.text);

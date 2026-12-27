@@ -15,8 +15,9 @@ import (
 // OpenStream method satisfies it.
 type StreamOpener func(ctx context.Context, friend string) (net.Conn, error)
 
-// Client sends requests addressed to <service>.<friend>.<domain> through a
-// friend's tunnel stream as HTTP/1.1.
+// Client sends requests addressed to <service>.<friend>.<domain> or
+// <friend>.<domain> (implicit homepage service "@") through a friend's tunnel
+// stream as HTTP/1.1.
 type Client struct {
 	domain     string
 	openStream StreamOpener

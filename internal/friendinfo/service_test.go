@@ -207,7 +207,7 @@ func TestServeServicesReturnsFriendServices(t *testing.T) {
 	if node.req == nil {
 		t.Fatal("tunnel was not called")
 	}
-	if got := node.req.URL.String(); got != "http://home.alice.we.localhost/.well-known/we-local.json" {
+	if got := node.req.URL.String(); got != "http://alice.we.localhost/.well-known/we-local.json" {
 		t.Fatalf("tunnel URL = %q", got)
 	}
 	if payload["port"] != float64(7799) {

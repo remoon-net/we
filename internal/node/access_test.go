@@ -72,7 +72,11 @@ func TestCoordinatorServiceAccessControl(t *testing.T) {
 
 	request := func(service, friendID string) *httptest.ResponseRecorder {
 		t.Helper()
-		req := httptest.NewRequest(http.MethodGet, "http://"+service+"."+friendID+".we.localhost/", nil)
+		host := service + "." + friendID + ".we.localhost"
+		if service == homeServiceName {
+			host = friendID + ".we.localhost"
+		}
+		req := httptest.NewRequest(http.MethodGet, "http://"+host+"/", nil)
 		req.RemoteAddr = ips[friendID] + ":0"
 		rec := httptest.NewRecorder()
 		handlers[service].ServeHTTP(rec, req)
@@ -89,15 +93,15 @@ func TestCoordinatorServiceAccessControl(t *testing.T) {
 		}
 	}
 
-	expectStatus("home", "f-alice", http.StatusOK)
+	expectStatus(homeServiceName, "f-alice", http.StatusOK)
 	expectStatus("blog", "f-alice", http.StatusForbidden)
 	expectStatus("docs", "f-alice", http.StatusForbidden)
 
-	expectStatus("home", "f-bob", http.StatusForbidden)
+	expectStatus(homeServiceName, "f-bob", http.StatusForbidden)
 	expectStatus("blog", "f-bob", http.StatusOK)
 	expectStatus("docs", "f-bob", http.StatusForbidden)
 
-	expectStatus("home", "f-carol", http.StatusForbidden)
+	expectStatus(homeServiceName, "f-carol", http.StatusForbidden)
 	expectStatus("blog", "f-carol", http.StatusForbidden)
 
 	unknown := httptest.NewRequest(http.MethodGet, "http://blog.alice.we.localhost/", nil)
@@ -116,7 +120,7 @@ func TestCoordinatorServiceAccessControl(t *testing.T) {
 	if c.serviceBuilds != builds {
 		t.Fatalf("profile change should not rebuild service handlers")
 	}
-	expectStatus("home", "f-alice", http.StatusForbidden)
+	expectStatus(homeServiceName, "f-alice", http.StatusForbidden)
 	expectStatus("blog", "f-alice", http.StatusOK)
 
 	fs.profiles[1].AllowedServices = nil
@@ -124,7 +128,7 @@ func TestCoordinatorServiceAccessControl(t *testing.T) {
 		t.Fatalf("Sync after profile allowed_services change: %v", err)
 	}
 	expectStatus("blog", "f-alice", http.StatusForbidden)
-	expectStatus("home", "f-alice", http.StatusForbidden)
+	expectStatus(homeServiceName, "f-alice", http.StatusForbidden)
 }
 
 func TestCoordinatorMissingProfileFallsBackToDefault(t *testing.T) {
@@ -151,10 +155,10 @@ func TestCoordinatorMissingProfileFallsBackToDefault(t *testing.T) {
 	handlers := c.serviceHandlers()
 	ip := peerIPsByFriend(fs.friends)["f-alice"]
 
-	req := httptest.NewRequest(http.MethodGet, "http://home.alice.we.localhost/", nil)
+	req := httptest.NewRequest(http.MethodGet, "http://alice.we.localhost/", nil)
 	req.RemoteAddr = ip + ":0"
 	rec := httptest.NewRecorder()
-	handlers["home"].ServeHTTP(rec, req)
+	handlers[homeServiceName].ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("home status = %d, want 200; body=%s", rec.Code, rec.Body.String())
 	}
@@ -204,7 +208,7 @@ func TestCoordinatorServesDiscoveryByPeerIP(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "http://we.localhost"+path, nil)
 		req.RemoteAddr = ips[friendID] + ":0"
 		rec := httptest.NewRecorder()
-		handlers["home"].ServeHTTP(rec, req)
+		handlers[homeServiceName].ServeHTTP(rec, req)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("%s status = %d, body = %s", path, rec.Code, rec.Body.String())
 		}

@@ -247,13 +247,13 @@ func TestPairingFlowAndTunnelInterop(t *testing.T) {
 		}
 	}
 
-	if body := pollNodeGet(t, b.node, "home.my-alice.we.localhost", "/", http.StatusOK, 10*time.Second); body != "A|we.localhost|/" {
+	if body := pollNodeGet(t, b.node, "my-alice.we.localhost", "/", http.StatusOK, 10*time.Second); body != "A|we.localhost|/" {
 		t.Errorf("B->A home body = %q", body)
 	}
 	if body := pollNodeGet(t, b.node, "blog.my-alice.we.localhost", "/posts?x=1", http.StatusOK, 10*time.Second); body != "A|blog.we-net.localhost|/posts?x=1" {
 		t.Errorf("B->A blog body = %q", body)
 	}
-	if body := pollNodeGet(t, a.node, "home.bob.we.localhost", "/hello", http.StatusOK, 10*time.Second); body != "B|we.localhost|/hello" {
+	if body := pollNodeGet(t, a.node, "bob.we.localhost", "/hello", http.StatusOK, 10*time.Second); body != "B|we.localhost|/hello" {
 		t.Errorf("A->B home body = %q", body)
 	}
 }
@@ -285,10 +285,10 @@ func TestPairingJoinWithoutOwnWhipURLs(t *testing.T) {
 	if len(aFriends[0].WhipURLs) != 0 {
 		t.Fatalf("A friend whip_urls = %v, want empty", aFriends[0].WhipURLs)
 	}
-	if body := pollNodeGet(t, b.node, "home.my-alice.we.localhost", "/", http.StatusOK, 10*time.Second); body != "A|we.localhost|/" {
+	if body := pollNodeGet(t, b.node, "my-alice.we.localhost", "/", http.StatusOK, 10*time.Second); body != "A|we.localhost|/" {
 		t.Errorf("B->A home body = %q", body)
 	}
-	if body := pollNodeGet(t, a.node, "home.bob.we.localhost", "/hello", http.StatusOK, 10*time.Second); body != "B|we.localhost|/hello" {
+	if body := pollNodeGet(t, a.node, "bob.we.localhost", "/hello", http.StatusOK, 10*time.Second); body != "B|we.localhost|/hello" {
 		t.Errorf("A->B home body = %q", body)
 	}
 }

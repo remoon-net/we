@@ -28,9 +28,8 @@ const (
 	LinkerStatusStopped    = "stopped"
 	LinkerStatusDisabled   = "disabled"
 
-	homeServiceName    = "@"
-	homeInboundService = "home"
-	defaultLocalPort   = 7799
+	homeServiceName  = "@"
+	defaultLocalPort = 7799
 
 	sessionIdleTimeout = 120 * time.Second
 )
@@ -282,8 +281,9 @@ func (c *Coordinator) syncServicesLocked() error {
 	}
 	extras := make([]string, 0, len(services))
 	for _, svc := range services {
-		// "home" is reserved for the homepage; "@" configures local Caddy routing only.
-		if svc.Name == homeServiceName || svc.Name == homeInboundService {
+		// "@" configures local Caddy routing for the homepage; it is addressed
+		// implicitly by <friend>.<domain> rather than as a host label.
+		if svc.Name == homeServiceName {
 			continue
 		}
 		extras = append(extras, svc.Name)
@@ -294,7 +294,7 @@ func (c *Coordinator) syncServicesLocked() error {
 		internalKeys = append(internalKeys, name)
 	}
 	sort.Strings(internalKeys)
-	keys := append([]string{homeInboundService}, extras...)
+	keys := append([]string{homeServiceName}, extras...)
 	keys = append(keys, internalKeys...)
 	if c.servicesApplied && slices.Equal(c.appliedServices, keys) {
 		return nil
@@ -302,7 +302,7 @@ func (c *Coordinator) syncServicesLocked() error {
 	handlers := make(map[string]http.Handler, len(keys))
 	for _, key := range keys {
 		targetHost := "we.localhost"
-		if key != homeInboundService {
+		if key != homeServiceName {
 			targetHost = key + ".we-net.localhost"
 		}
 		handlers[key] = c.withServiceAccess(key, c.forwarder.Handler(targetHost))

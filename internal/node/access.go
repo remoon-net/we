@@ -71,17 +71,13 @@ func (c *Coordinator) authorizeService(r *http.Request, serviceKey string) bool 
 	if ip == "" {
 		return false
 	}
-	permission := serviceKey
-	if serviceKey == homeInboundService {
-		permission = homeServiceName
-	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	allowed, ok := c.peerAccess[ip]
 	if !ok {
 		return false
 	}
-	_, ok = allowed[permission]
+	_, ok = allowed[serviceKey]
 	return ok
 }
 
@@ -115,7 +111,7 @@ func (c *Coordinator) withServiceAccess(serviceKey string, next http.Handler) ht
 			writeForwardError(w, http.StatusForbidden, "service_forbidden", "无权访问该服务")
 			return
 		}
-		if serviceKey == homeInboundService && r.URL.Path == wellKnownPath {
+		if serviceKey == homeServiceName && r.URL.Path == wellKnownPath {
 			if handler := c.getDiscoveryHandler(); handler != nil {
 				handler(c.requestPeerProfile(r), w, r)
 				return
