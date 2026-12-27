@@ -232,6 +232,61 @@ func TestViewSettingsAutoStartCheckbox(t *testing.T) {
 	}
 }
 
+func TestViewSettingsOpenAtLoginCheckbox(t *testing.T) {
+	openAtLogin := false
+	fail := true
+	model := NewModel(func() ([]Entry, error) {
+		return BuildEntries(nil, 7799, ""), nil
+	}, Settings{
+		GetPort:        func() int { return 7799 },
+		SetPort:        func(int) error { return nil },
+		GetOpenAtLogin: func() bool { return openAtLogin },
+		SetOpenAtLogin: func(v bool) error {
+			if fail {
+				return errors.New("permission denied")
+			}
+			openAtLogin = v
+			return nil
+		},
+	})
+	tt := ui.NewTester(View(model), 360, 640)
+	defer tt.Close()
+
+	model.OpenSettings()
+	waitText(t, tt, "随桌面登录启动")
+	if tt.Checked("随桌面登录启动") {
+		t.Fatal("随桌面登录启动 should default to unchecked")
+	}
+	if tt.HasText("随应用启动") {
+		t.Fatal("随应用启动 should be hidden without callbacks")
+	}
+
+	if err := tt.Click("随桌面登录启动"); err != nil {
+		t.Fatalf("click 随桌面登录启动: %v", err)
+	}
+	waitText(t, tt, "保存随桌面登录启动失败: permission denied")
+	if openAtLogin || tt.Checked("随桌面登录启动") {
+		t.Fatalf("autoStart=%v checked=%v, want false after error", openAtLogin, tt.Checked("随桌面登录启动"))
+	}
+
+	fail = false
+	if err := tt.Click("随桌面登录启动"); err != nil {
+		t.Fatalf("click 随桌面登录启动 again: %v", err)
+	}
+	waitText(t, tt, "已开启随桌面登录启动")
+	if !openAtLogin || !tt.Checked("随桌面登录启动") {
+		t.Fatalf("openAtLogin=%v checked=%v, want true", openAtLogin, tt.Checked("随桌面登录启动"))
+	}
+
+	if err := tt.Click("随桌面登录启动"); err != nil {
+		t.Fatalf("click 随桌面登录启动 to disable: %v", err)
+	}
+	waitText(t, tt, "已关闭随桌面登录启动")
+	if openAtLogin || tt.Checked("随桌面登录启动") {
+		t.Fatalf("openAtLogin=%v checked=%v, want false", openAtLogin, tt.Checked("随桌面登录启动"))
+	}
+}
+
 func TestViewKeepAliveGuide(t *testing.T) {
 	ignored := false
 	batteryOpened, autoStartOpened := 0, 0

@@ -62,6 +62,8 @@ func setupPlatformUI(st *store.Store, settings *appSettings, service *localServi
 		StopService:    service.Stop,
 		GetAutoStart:   userprefs.AutoStart,
 		SetAutoStart:   userprefs.SetAutoStart,
+		GetOpenAtLogin: mygo.App.OpenAtLogin,
+		SetOpenAtLogin: mygo.App.SetOpenAtLogin,
 	})
 	mygo.App.WhenReady(func() {
 		settingsWin := mygo.NewWindow(mygo.WindowOptions{

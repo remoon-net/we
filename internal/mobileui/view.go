@@ -24,6 +24,10 @@ type Settings struct {
 	StopService    func() error
 	GetAutoStart   func() bool
 	SetAutoStart   func(auto bool) error
+	// GetOpenAtLogin and SetOpenAtLogin manage starting the desktop app
+	// when the user logs in; nil hides the option.
+	GetOpenAtLogin func() bool
+	SetOpenAtLogin func(open bool) error
 	// KeepAliveIgnored reports whether the system exempts the app from
 	// battery optimizations; nil hides the keep-alive guide.
 	KeepAliveIgnored func() bool
@@ -45,6 +49,7 @@ type Model struct {
 	port          *ui.Signal[string]
 	serviceOn     *ui.Signal[bool]
 	autoStart     *ui.Signal[bool]
+	openAtLogin   *ui.Signal[bool]
 	notice        *ui.Signal[string]
 	noticeErr     *ui.Signal[bool]
 	keepIgnored   *ui.Signal[bool]
@@ -62,6 +67,7 @@ func NewModel(load Loader, settings Settings) *Model {
 		port:          ui.NewSignal(""),
 		serviceOn:     ui.NewSignal(false),
 		autoStart:     ui.NewSignal(true),
+		openAtLogin:   ui.NewSignal(false),
 		notice:        ui.NewSignal(""),
 		noticeErr:     ui.NewSignal(false),
 		keepIgnored:   ui.NewSignal(false),
@@ -276,6 +282,9 @@ func (m *Model) openSettings() {
 	if m.autoStartAvailable() {
 		m.autoStart.Set(m.settings.GetAutoStart())
 	}
+	if m.openAtLoginAvailable() {
+		m.openAtLogin.Set(m.settings.GetOpenAtLogin())
+	}
 	m.notice.Set("")
 	m.noticeErr.Set(false)
 	m.page.Set(1)
@@ -303,6 +312,27 @@ func (m *Model) saveAutoStart() {
 		m.setNotice("已开启随应用启动", false)
 	} else {
 		m.setNotice("已关闭随应用启动", false)
+	}
+}
+
+func (m *Model) openAtLoginAvailable() bool {
+	return m.settings.GetOpenAtLogin != nil && m.settings.SetOpenAtLogin != nil
+}
+
+func (m *Model) saveOpenAtLogin() {
+	if !m.openAtLoginAvailable() {
+		return
+	}
+	enabled := m.openAtLogin.Get()
+	if err := m.settings.SetOpenAtLogin(enabled); err != nil {
+		m.openAtLogin.Set(!enabled)
+		m.setNotice("保存随桌面登录启动失败: "+err.Error(), true)
+		return
+	}
+	if enabled {
+		m.setNotice("已开启随桌面登录启动", false)
+	} else {
+		m.setNotice("已关闭随桌面登录启动", false)
 	}
 }
 
@@ -379,11 +409,17 @@ func settingsView(m *Model) {
 						OnSubmit(m.savePort).Label("端口").Style(s.Width(s.Fill))
 					ui.Button("保存端口").OnClick(m.savePort)
 				})
-				if m.autoStartAvailable() {
+				if m.autoStartAvailable() || m.openAtLoginAvailable() {
 					ui.Column().Style(secStyle).Children(func() {
 						ui.Text("启动").Style(secTitle).Role(ui.RoleHeading)
-						ui.Checkbox(m.autoStart, "随应用启动").OnChange(m.saveAutoStart)
-						ui.Text("应用启动时自动启动本机服务").Style(emptyText)
+						if m.autoStartAvailable() {
+							ui.Checkbox(m.autoStart, "随应用启动").OnChange(m.saveAutoStart)
+							ui.Text("应用启动时自动启动本机服务").Style(emptyText)
+						}
+						if m.openAtLoginAvailable() {
+							ui.Checkbox(m.openAtLogin, "随桌面登录启动").OnChange(m.saveOpenAtLogin)
+							ui.Text("登录桌面后自动启动 we-local，并在托盘常驻").Style(emptyText)
+						}
 					})
 				}
 				ui.Show(func() bool { return m.notice.Get() != "" }, func() {
