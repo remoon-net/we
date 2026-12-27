@@ -47,6 +47,7 @@ func TestDualInstanceTunnelInterop(t *testing.T) {
 		if err := coord.Sync(); err != nil {
 			t.Fatalf("initial Sync: %v", err)
 		}
+		serveTestNodeHTTP(t, coord, n)
 		return n
 	}
 	nodeA := newNode(stA, caddyA)

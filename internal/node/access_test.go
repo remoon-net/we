@@ -67,11 +67,7 @@ func TestCoordinatorServiceAccessControl(t *testing.T) {
 	if err := c.Sync(); err != nil {
 		t.Fatalf("Sync: %v", err)
 	}
-	sets := fn.serviceSnapshot()
-	if len(sets) != 1 {
-		t.Fatalf("service sets = %d, want 1", len(sets))
-	}
-	handlers := sets[0]
+	handlers := c.serviceHandlers()
 	ips := peerIPsByFriend(fs.friends)
 
 	request := func(service, friendID string) *httptest.ResponseRecorder {
@@ -113,11 +109,12 @@ func TestCoordinatorServiceAccessControl(t *testing.T) {
 	}
 
 	fs.friends[0].Profile = "p-blog"
+	builds := c.serviceBuilds
 	if err := c.Sync(); err != nil {
 		t.Fatalf("Sync after friend profile change: %v", err)
 	}
-	if len(fn.serviceSnapshot()) != 1 {
-		t.Fatalf("profile change should not re-register service handlers")
+	if c.serviceBuilds != builds {
+		t.Fatalf("profile change should not rebuild service handlers")
 	}
 	expectStatus("home", "f-alice", http.StatusForbidden)
 	expectStatus("blog", "f-alice", http.StatusOK)
@@ -151,7 +148,7 @@ func TestCoordinatorMissingProfileFallsBackToDefault(t *testing.T) {
 	if err := c.Sync(); err != nil {
 		t.Fatalf("Sync: %v", err)
 	}
-	handlers := fn.serviceSnapshot()[0]
+	handlers := c.serviceHandlers()
 	ip := peerIPsByFriend(fs.friends)["f-alice"]
 
 	req := httptest.NewRequest(http.MethodGet, "http://home.alice.we.localhost/", nil)
@@ -199,7 +196,7 @@ func TestCoordinatorServesDiscoveryByPeerIP(t *testing.T) {
 	if err := c.Sync(); err != nil {
 		t.Fatalf("Sync: %v", err)
 	}
-	handlers := fn.serviceSnapshot()[0]
+	handlers := c.serviceHandlers()
 	ips := peerIPsByFriend(fs.friends)
 
 	request := func(friendID, path string) string {

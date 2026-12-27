@@ -37,25 +37,22 @@ func TestCoordinatorServicesSync(t *testing.T) {
 	if err := c.Sync(); err != nil {
 		t.Fatalf("Sync: %v", err)
 	}
-	sets := fn.serviceSnapshot()
-	if len(sets) != 1 {
-		t.Fatalf("service sets = %d, want 1", len(sets))
-	}
-	if keys := serviceKeys(sets[0]); !reflect.DeepEqual(keys, []string{"blog", "home"}) {
+	handlers := c.serviceHandlers()
+	if keys := serviceKeys(handlers); !reflect.DeepEqual(keys, []string{"blog", "home"}) {
 		t.Fatalf("service keys = %v, want [blog home]", keys)
 	}
-	for key, handler := range sets[0] {
+	for key, handler := range handlers {
 		if handler == nil {
 			t.Errorf("service %q handler is nil", key)
 		}
 	}
 
-	fn.reset()
+	builds := c.serviceBuilds
 	if err := c.Sync(); err != nil {
 		t.Fatalf("second Sync: %v", err)
 	}
-	if len(fn.serviceSnapshot()) != 0 {
-		t.Fatalf("unchanged services triggered SetServices")
+	if c.serviceBuilds != builds {
+		t.Fatalf("unchanged services rebuilt handlers")
 	}
 
 	// Enable docs, disable blog, remove @ and home.
@@ -66,17 +63,17 @@ func TestCoordinatorServicesSync(t *testing.T) {
 	if err := c.Sync(); err != nil {
 		t.Fatalf("Sync after service change: %v", err)
 	}
-	sets = fn.serviceSnapshot()
-	if len(sets) != 1 || !reflect.DeepEqual(serviceKeys(sets[0]), []string{"docs", "home"}) {
-		t.Fatalf("service sets after change = %v", sets)
+	handlers = c.serviceHandlers()
+	if keys := serviceKeys(handlers); !reflect.DeepEqual(keys, []string{"docs", "home"}) {
+		t.Fatalf("service keys after change = %v", keys)
 	}
 
-	fn.reset()
+	builds = c.serviceBuilds
 	if err := c.HandleEvent(store.Event{Collection: store.CollectionServices, Action: store.ActionReload}); err != nil {
 		t.Fatalf("reload event: %v", err)
 	}
-	if len(fn.serviceSnapshot()) != 0 {
-		t.Fatalf("reload with unchanged services triggered SetServices")
+	if c.serviceBuilds != builds {
+		t.Fatalf("reload with unchanged services rebuilt handlers")
 	}
 }
 
@@ -171,14 +168,11 @@ func TestCoordinatorSetLocalPortRetargetsServices(t *testing.T) {
 	if err := c.SetLocalPort(port); err != nil {
 		t.Fatalf("SetLocalPort: %v", err)
 	}
-	sets := fn.serviceSnapshot()
-	if len(sets) != 1 {
-		t.Fatalf("service sets = %d, want 1", len(sets))
-	}
+	handlers := c.serviceHandlers()
 	req := httptest.NewRequest(http.MethodGet, "http://blog.alice.we.localhost/", nil)
 	req.RemoteAddr = peerIPsByFriend(fs.friends)["f-alice"] + ":0"
 	rec := httptest.NewRecorder()
-	sets[0]["blog"].ServeHTTP(rec, req)
+	handlers["blog"].ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}

@@ -167,6 +167,7 @@ func TestInboundTunnelServiceDispatch(t *testing.T) {
 	if err := hostCoord.Sync(); err != nil {
 		t.Fatalf("host initial Sync: %v", err)
 	}
+	serveTestNodeHTTP(t, hostCoord, hostNode)
 
 	aliceID, err := tunnel.GenerateIdentity()
 	if err != nil {

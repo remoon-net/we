@@ -1,6 +1,7 @@
 package node
 
 import (
+	"context"
 	"encoding/hex"
 	"fmt"
 	"net"
@@ -12,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"remoon.net/we-local/gateway"
 	"remoon.net/we-local/relay"
 	"remoon.net/we-local/sdk"
 	"remoon.net/we-local/tunnel"
@@ -45,7 +47,7 @@ type SDKNode interface {
 	SetProfiles(map[string]sdk.Profile, string) error
 	SetDeviceOptions(sdk.DeviceOptions) error
 	SetLinkURLs([]string) error
-	SetServices(map[string]http.Handler) error
+	Listen() net.Listener
 	LinkStatuses() map[string]sdk.LinkStatus
 }
 
@@ -83,6 +85,8 @@ type Coordinator struct {
 
 	servicesApplied bool
 	appliedServices []string
+	serviceBuilds   int
+	handlers        map[string]http.Handler
 
 	internalServices map[string]http.Handler
 
@@ -306,12 +310,37 @@ func (c *Coordinator) syncServicesLocked() error {
 	for name, handler := range c.internalServices {
 		handlers[name] = handler
 	}
-	if err := c.node.SetServices(handlers); err != nil {
-		return err
-	}
+	c.handlers = handlers
+	c.serviceBuilds++
 	c.appliedServices = keys
 	c.servicesApplied = true
 	return nil
+}
+
+// serviceHandlers returns a snapshot of the current inbound HTTP service
+// handlers.
+func (c *Coordinator) serviceHandlers() map[string]http.Handler {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	out := make(map[string]http.Handler, len(c.handlers))
+	for name, handler := range c.handlers {
+		out[name] = handler
+	}
+	return out
+}
+
+// Serve runs the inbound HTTP service over ln until ctx is canceled or ln
+// stops.
+func (c *Coordinator) Serve(ctx context.Context, ln net.Listener) error {
+	if ln == nil {
+		return fmt.Errorf("node: nil listener")
+	}
+	gw, err := gateway.NewNode(gateway.NodeConfig{Domain: "we.localhost"})
+	if err != nil {
+		return err
+	}
+	gw.SetServicesFunc(c.serviceHandlers)
+	return gw.ServeListener(ctx, ln)
 }
 
 func buildSDKProfiles(profiles []store.PolicyProfile, stun []string) (map[string]sdk.Profile, string) {

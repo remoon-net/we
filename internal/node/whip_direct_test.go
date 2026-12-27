@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"remoon.net/we-local/gateway"
 	"remoon.net/we-local/relay"
 	"remoon.net/we-local/sdk"
 	"remoon.net/we-local/tunnel"
@@ -37,13 +38,21 @@ func TestDirectWhipHandshake(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("SetDeviceOptions A: %v", err)
 	}
-	if err := nodeA.SetServices(map[string]http.Handler{
-		"echo": http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			_, _ = io.WriteString(w, "ok")
-		}),
-	}); err != nil {
-		t.Fatalf("SetServices A: %v", err)
+	gwA, err := gateway.NewNode(gateway.NodeConfig{
+		Services: map[string]http.Handler{
+			"echo": http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = io.WriteString(w, "ok")
+			}),
+		},
+	})
+	if err != nil {
+		t.Fatalf("gateway.NewNode A: %v", err)
 	}
+	httpCtx, httpCancel := context.WithCancel(context.Background())
+	t.Cleanup(httpCancel)
+	go func() {
+		_ = gwA.ServeListener(httpCtx, nodeA.Listen())
+	}()
 	if err := nodeA.AddPeer(sdk.PeerConfig{
 		Name: "b",
 		ManagerConfig: relay.ManagerConfig{

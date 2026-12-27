@@ -1,9 +1,10 @@
 package node
 
 import (
+	"context"
 	"encoding/hex"
 	"errors"
-	"net/http"
+	"net"
 	"reflect"
 	"strings"
 	"sync"
@@ -25,7 +26,6 @@ type fakeNode struct {
 	profileSetCnt  int
 	deviceOptions  []sdk.DeviceOptions
 	linkURLSets    [][]string
-	serviceSets    []map[string]http.Handler
 	linkStatuses   map[string]sdk.LinkStatus
 }
 
@@ -87,16 +87,7 @@ func (n *fakeNode) SetLinkURLs(urls []string) error {
 	return nil
 }
 
-func (n *fakeNode) SetServices(services map[string]http.Handler) error {
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	copied := make(map[string]http.Handler, len(services))
-	for k, v := range services {
-		copied[k] = v
-	}
-	n.serviceSets = append(n.serviceSets, copied)
-	return nil
-}
+func (n *fakeNode) Listen() net.Listener { return nil }
 
 func (n *fakeNode) LinkStatuses() map[string]sdk.LinkStatus {
 	n.mu.Lock()
@@ -114,14 +105,6 @@ func (n *fakeNode) setLinkStatuses(statuses map[string]sdk.LinkStatus) {
 	n.linkStatuses = statuses
 }
 
-func (n *fakeNode) serviceSnapshot() []map[string]http.Handler {
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	out := make([]map[string]http.Handler, len(n.serviceSets))
-	copy(out, n.serviceSets)
-	return out
-}
-
 func (n *fakeNode) reset() {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -131,7 +114,15 @@ func (n *fakeNode) reset() {
 	n.profileSetCnt = 0
 	n.deviceOptions = nil
 	n.linkURLSets = nil
-	n.serviceSets = nil
+}
+
+func serveTestNodeHTTP(t *testing.T, coord *Coordinator, node *sdk.Node) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go func() {
+		_ = coord.Serve(ctx, node.Listen())
+	}()
 }
 
 func (n *fakeNode) snapshot() (adds []sdk.PeerConfig, updates []sdk.PeerConfig, removed []string, devices []sdk.DeviceOptions, linkSets [][]string) {
@@ -287,12 +278,13 @@ func TestCoordinatorSyncMappingAndDiff(t *testing.T) {
 
 	// Idempotent sync should not touch the node again.
 	fn.reset()
+	serviceBuilds := c.serviceBuilds
 	if err := c.Sync(); err != nil {
 		t.Fatalf("second Sync: %v", err)
 	}
 	adds, updates, removed, devices, linkSets = fn.snapshot()
-	if len(adds) != 0 || len(updates) != 0 || len(removed) != 0 || len(devices) != 0 || len(linkSets) != 0 || len(fn.serviceSnapshot()) != 0 {
-		t.Fatalf("second sync made changes: adds=%v updates=%v removed=%v devices=%v links=%v services=%v", adds, updates, removed, devices, linkSets, fn.serviceSnapshot())
+	if len(adds) != 0 || len(updates) != 0 || len(removed) != 0 || len(devices) != 0 || len(linkSets) != 0 || c.serviceBuilds != serviceBuilds {
+		t.Fatalf("second sync made changes: adds=%v updates=%v removed=%v devices=%v links=%v serviceBuilds=%d", adds, updates, removed, devices, linkSets, c.serviceBuilds)
 	}
 	if _, _, profileSetCnt = fn.profilesSnapshot(); profileSetCnt != 0 {
 		t.Fatalf("second sync changed profiles (%d sets)", profileSetCnt)

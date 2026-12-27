@@ -178,6 +178,9 @@ func run() error {
 	if err := pairSvc.Register(); err != nil {
 		return fmt.Errorf("注册配对服务失败: %w", err)
 	}
+	go func() {
+		_ = coord.Serve(context.Background(), sdkNode.Listen())
+	}()
 	statusCtx, stopStatusPoll := context.WithCancel(context.Background())
 	defer stopStatusPoll()
 	go pollLinkerStatus(statusCtx, coord)

@@ -62,6 +62,7 @@ func newPairTestInstance(t *testing.T, marker string, linker *mockLinker, ep str
 	if err := pairSvc.Register(); err != nil {
 		t.Fatalf("pair.Register: %v", err)
 	}
+	serveTestNodeHTTP(t, coord, node)
 
 	if linker != nil {
 		status, raw := doAPI(t, mux, token, http.MethodPost, "/api/collections/linkers/records", map[string]any{
