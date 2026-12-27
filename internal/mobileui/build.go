@@ -14,36 +14,16 @@ type EntryKind string
 const (
 	KindAdmin   EntryKind = "admin"
 	KindHome    EntryKind = "home"
-	KindFriend  EntryKind = "friend"
 	KindService EntryKind = "service"
 )
 
-// Entry is one tappable link on the mobile home screen.
+// Entry is one tappable link on the native home screen.
 type Entry struct {
 	Key      string
 	Kind     EntryKind
 	Title    string
 	Subtitle string
 	URL      string
-}
-
-// IsPendingPairingFriend reports whether f is an unfinished pairing record
-// (pairing code set, no peer key or PSK yet).
-func IsPendingPairingFriend(f store.Friend) bool {
-	return f.PSK == "" && f.PeerPublic == "" && f.PairingCode != ""
-}
-
-// VisibleFriends returns the enabled friends worth showing: pairing
-// placeholders are skipped.
-func VisibleFriends(friends []store.Friend) []store.Friend {
-	out := make([]store.Friend, 0, len(friends))
-	for _, f := range friends {
-		if !f.Enabled || IsPendingPairingFriend(f) {
-			continue
-		}
-		out = append(out, f)
-	}
-	return out
 }
 
 // VisibleServices returns the enabled services except the special "@"
@@ -59,11 +39,11 @@ func VisibleServices(services []store.Service) []store.Service {
 	return out
 }
 
-// BuildEntries turns store records into the mobile entry list: local
-// management links first, then enabled friends' homepages and enabled
-// services. port is the local service port; invalid values fall back to
-// the default port. adminURL overrides the management link when non-empty.
-func BuildEntries(friends []store.Friend, services []store.Service, port int, adminURL string) []Entry {
+// BuildEntries turns store records into the native entry list: local
+// management links first, then enabled services. port is the local service
+// port; invalid values fall back to the default port. adminURL overrides the
+// management link when non-empty.
+func BuildEntries(services []store.Service, port int, adminURL string) []Entry {
 	if userprefs.ValidatePort(port) != nil {
 		port = userprefs.DefaultPort
 	}
@@ -73,19 +53,6 @@ func BuildEntries(friends []store.Friend, services []store.Service, port int, ad
 	entries := []Entry{
 		{Key: "admin", Kind: KindAdmin, Title: "管理页", Subtitle: "we-net.localhost", URL: adminURL},
 		{Key: "home", Kind: KindHome, Title: "我的主页", Subtitle: "we.localhost", URL: fmt.Sprintf("http://we.localhost:%d", port)},
-	}
-	for _, f := range VisibleFriends(friends) {
-		title := strings.TrimSpace(f.DisplayName)
-		if title == "" {
-			title = f.Alias
-		}
-		entries = append(entries, Entry{
-			Key:      "friend:" + f.Alias,
-			Kind:     KindFriend,
-			Title:    title,
-			Subtitle: fmt.Sprintf("%s.we.localhost", f.Alias),
-			URL:      fmt.Sprintf("http://%s.we.localhost:%d", f.Alias, port),
-		})
 	}
 	for _, svc := range VisibleServices(services) {
 		title := strings.TrimSpace(svc.Title)

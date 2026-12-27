@@ -127,7 +127,7 @@ The service is not enabled automatically during installation.
 
 1. Install and launch **we local**.
 2. Open the local admin panel at `http://we-net.localhost:7799/`.
-   On desktop, normal launch opens the native home screen (admin panel, my homepage, friends, my services); left-click the tray icon toggles the window (hides when it is already in front, otherwise restores and focuses the last view), or right-click the tray menu for the browser admin panel, settings, or service toggle.
+   On desktop, normal launch opens the native home screen (admin panel, my homepage, my services); left-click the tray icon toggles the window (hides when it is already in front, otherwise restores and focuses the last view), or right-click the tray menu for the browser admin panel, settings, or service toggle.
 3. Log in with the initial administrator account:
    - Email: `admin@we-net.localhost`
    - Password: `admin@we-net.localhost`

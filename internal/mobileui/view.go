@@ -162,7 +162,6 @@ func listView(m *Model) {
 							keepAliveSection(m)
 						}
 						section("我的主页", func() []Entry { return FilterKind(entries.Get(), KindHome) }, true)
-						section("好友", func() []Entry { return FilterKind(entries.Get(), KindFriend) }, false)
 						section("我的服务", func() []Entry { return FilterKind(entries.Get(), KindService) }, false)
 					})
 				})

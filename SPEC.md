@@ -54,7 +54,7 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
 ### 阶段 5：移动端（Android，已完成）
 - 同一主程序支持 Android（Go 构建标签区分桌面/移动）：手机上同样运行 PocketBase（零端口）、内嵌 Caddy（127.0.0.1:7799）与 we-local sdk；桌面与 Android 数据目录均使用 MyGo 用户数据目录（`PathUserData` 下 `pb_data`）
 - Android 上 PocketBase 的 SQLite 驱动改用 `github.com/mattn/go-sqlite3`（cgo，`no_default_driver` 构建标签 + `pocketbase.Config.DBConnect`）：PocketBase 默认的纯 Go 驱动 `modernc.org/libc v1.80.1` 在 linux/amd64 上直接调用 `SYS_lstat`/`SYS_stat`，被 Android seccomp 拦截导致启动崩溃（Waydroid x86_64 实测）；桌面端保持默认纯 Go 驱动
-- 移动端主页为 MyGo 原生 UI 入口列表，数据实时来自本机 store：管理页 `http://we-net.localhost:7799`、我的主页 `http://we.localhost:7799`、启用的好友主页 `http://<alias>.we.localhost:7799`、启用的服务 `http://<name>.we-net.localhost:7799`；点击用系统浏览器打开（`mygo.Shell.OpenExternal`）
+- 移动端主页为 MyGo 原生 UI 入口列表，数据实时来自本机 store：管理页 `http://we-net.localhost:7799`、我的主页 `http://we.localhost:7799`、启用的服务 `http://<name>.we-net.localhost:7799`；点击用系统浏览器打开（`mygo.Shell.OpenExternal`）
 - 后台常驻：新增 Kotlin 原生模块 `modules/androidbg/` 启动 `specialUse` 类型前台服务（常驻通知），App 启动即持有，切到后台/系统浏览器后本地服务持续可用（不用 MyGo `Power.KeepRunning`，其仅约 3 分钟）
 - 新增 `mygo.json` 与 `resources/icon.png`；Go 模块以 tool 方式加入 `github.com/egoist/mygo/cmd/mygo`（v1.0.0-beta.14），用 `go tool mygo build -platform android` 构建
 
@@ -77,10 +77,10 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
 - 永不使用 TLS（本地 loopback，隧道加密在 we-local 层）
 
 ## 3. 行为 / 用户场景
-- 场景 1（管理）：桌面端正常启动显示原生首页，左键点击托盘图标切换窗口显示（在最前时隐藏到托盘，否则恢复并聚焦到上次界面）；原生首页展示「管理页」「我的主页」「好友」「我的服务」入口，点击「管理页」用浏览器打开 `http://we-net.localhost:7799` 管理面板；右键菜单可打开管理页/原生设置页/服务开关/退出
+- 场景 1（管理）：桌面端正常启动显示原生首页，左键点击托盘图标切换窗口显示（在最前时隐藏到托盘，否则恢复并聚焦到上次界面）；原生首页展示「管理页」「我的主页」「我的服务」入口，点击「管理页」用浏览器打开 `http://we-net.localhost:7799` 管理面板；右键菜单可打开管理页/原生设置页/服务开关/退出
 - 场景 2（主页）：访问 `http://we.localhost:7799` 看到自己主页（默认 welocal_home，可改成反代其它端口）；访问 `http://<friend>.we.localhost:7799` 打开好友主页（经隧道）
 - 场景 3（互访）：访问 `http://blog.<friend>.we.localhost:7799` 走隧道访问好友暴露的服务；好友访问我的 `<service>.we-net.localhost` 经隧道 + Caddy 反代到本机 upstream
-- 场景 4（移动端，Android）：手机上打开 MyGo App，主页显示入口列表；点击用系统浏览器打开管理页、我的主页、好友主页或我的服务链接；App 切到后台后本地服务仍经常驻前台服务存活
+- 场景 4（移动端，Android）：手机上打开 MyGo App，主页显示入口列表；点击用系统浏览器打开管理页、我的主页或我的服务链接；App 切到后台后本地服务仍经常驻前台服务存活
 - 场景 5（配对）：A 生成邀请链接/二维码与 6 位码 → B 粘贴链接并输入 6 位码 → 双方自动互写好友并建立连接，免手动配置即可互访
 
 ## 4. 验收标准（必须可验证）
@@ -114,7 +114,7 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
 - AC-5（阶段 5，Android 移动端）：
   - `go tool mygo build -platform android` 产出 APK；桌面端全量检查（`go test ./...`、`go build ./...`、`go vet ./...`、`gofmt -l .`、`pnpm -C web check`、`pnpm -C web build`）仍通过且行为/数据目录不变
   - Android 启动后：Caddy 监听 127.0.0.1:7799、PocketBase 零端口、sdk 节点启动，数据写入 MyGo 用户数据目录
-  - App 主页显示入口列表（管理页、我的主页、启用的好友主页、启用的服务），随 store 变化刷新；点击条目用系统浏览器打开对应 URL
+  - App 主页显示入口列表（管理页、我的主页、启用的服务），随 store 变化刷新；点击条目用系统浏览器打开对应 URL
   - 切到后台/系统浏览器后进程保持运行：前台服务（常驻通知）存在，经 `adb forward` 访问 127.0.0.1:7799 的管理页与 `/.well-known/we-local.json` 仍正常响应
   - 入口列表构建与原生 UI 视图有自动化测试（无需 Android 设备即可跑）；模拟器（AVD）上完成安装与上述验证
   - iOS 不考虑

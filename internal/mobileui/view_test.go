@@ -28,37 +28,30 @@ func waitText(t *testing.T, tt *ui.Tester, text string) {
 }
 
 func TestViewShowsEntriesAndOpensURL(t *testing.T) {
-	friends := []store.Friend{
-		{Alias: "alice", DisplayName: "Alice", PSK: "aa", Enabled: true},
-		{Alias: "pair-0123456789abcdef", PairingCode: "secret", Enabled: true},
-	}
 	services := []store.Service{
 		{Name: "@", Enabled: true},
 		{Name: "blog", Title: "博客", Enabled: true},
 	}
 	model := NewModel(func() ([]Entry, error) {
-		return BuildEntries(friends, services, 7799, ""), nil
+		return BuildEntries(services, 7799, ""), nil
 	}, Settings{})
 	tt := ui.NewTester(View(model), 360, 640)
 	defer tt.Close()
 
 	waitText(t, tt, "管理页")
-	for _, want := range []string{"我的主页", "Alice", "alice.we.localhost", "博客", "blog.we-net.localhost"} {
+	for _, want := range []string{"我的主页", "博客", "blog.we-net.localhost"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing text %q; texts = %q", want, tt.Texts())
 		}
 	}
-	if tt.HasText("pair-0123456789abcdef") {
-		t.Errorf("pending pairing placeholder should be hidden; texts = %q", tt.Texts())
+	if tt.HasText("好友") {
+		t.Errorf("native home should not show friends section; texts = %q", tt.Texts())
 	}
 
-	if err := tt.Click("Alice"); err != nil {
-		t.Fatalf("click Alice: %v", err)
-	}
 	if err := tt.Click("博客"); err != nil {
 		t.Fatalf("click 博客: %v", err)
 	}
-	wantOpened := []string{"http://alice.we.localhost:7799", "http://blog.we-net.localhost:7799"}
+	wantOpened := []string{"http://blog.we-net.localhost:7799"}
 	if got := tt.OpenedURLs(); !slices.Equal(got, wantOpened) {
 		t.Errorf("opened = %q, want %q", got, wantOpened)
 	}
@@ -69,12 +62,12 @@ func TestViewShowsEntriesAndOpensURL(t *testing.T) {
 
 func TestViewEmptyState(t *testing.T) {
 	model := NewModel(func() ([]Entry, error) {
-		return BuildEntries(nil, nil, 7799, ""), nil
+		return BuildEntries(nil, 7799, ""), nil
 	}, Settings{})
 	tt := ui.NewTester(View(model), 360, 640)
 	defer tt.Close()
 
-	waitText(t, tt, "好友")
+	waitText(t, tt, "我的服务")
 	if !tt.HasExactText("暂无") {
 		t.Errorf("empty sections should say 暂无; texts = %q", tt.Texts())
 	}
@@ -86,7 +79,7 @@ func TestViewErrorAndRetry(t *testing.T) {
 		if fail {
 			return nil, errors.New("store unavailable")
 		}
-		return BuildEntries(nil, nil, 7799, ""), nil
+		return BuildEntries(nil, 7799, ""), nil
 	}, Settings{})
 	tt := ui.NewTester(View(model), 360, 640)
 	defer tt.Close()
@@ -106,7 +99,7 @@ func TestViewSettingsSavesPort(t *testing.T) {
 	port := 7799
 	saved := 0
 	model := NewModel(func() ([]Entry, error) {
-		return BuildEntries(nil, nil, port, ""), nil
+		return BuildEntries(nil, port, ""), nil
 	}, Settings{
 		GetPort: func() int { return port },
 		SetPort: func(p int) error {
@@ -164,7 +157,7 @@ func TestViewSettingsSavesPort(t *testing.T) {
 func TestViewSettingsTogglesService(t *testing.T) {
 	running := false
 	model := NewModel(func() ([]Entry, error) {
-		return BuildEntries(nil, nil, 7799, ""), nil
+		return BuildEntries(nil, 7799, ""), nil
 	}, Settings{
 		GetPort:        func() int { return 7799 },
 		SetPort:        func(int) error { return nil },
@@ -205,7 +198,7 @@ func TestViewSettingsTogglesService(t *testing.T) {
 func TestViewSettingsAutoStartCheckbox(t *testing.T) {
 	autoStart := true
 	model := NewModel(func() ([]Entry, error) {
-		return BuildEntries(nil, nil, 7799, ""), nil
+		return BuildEntries(nil, 7799, ""), nil
 	}, Settings{
 		GetPort:      func() int { return 7799 },
 		SetPort:      func(int) error { return nil },
@@ -243,7 +236,7 @@ func TestViewKeepAliveGuide(t *testing.T) {
 	ignored := false
 	batteryOpened, autoStartOpened := 0, 0
 	model := NewModel(func() ([]Entry, error) {
-		return BuildEntries(nil, nil, 7799, ""), nil
+		return BuildEntries(nil, 7799, ""), nil
 	}, Settings{
 		KeepAliveIgnored: func() bool { return ignored },
 		OpenBatterySettings: func() bool {
@@ -282,24 +275,24 @@ func TestViewKeepAliveGuide(t *testing.T) {
 }
 
 func TestViewRefreshReloads(t *testing.T) {
-	var friends []store.Friend
+	var services []store.Service
 	model := NewModel(func() ([]Entry, error) {
-		return BuildEntries(friends, nil, 7799, ""), nil
+		return BuildEntries(services, 7799, ""), nil
 	}, Settings{})
 	tt := ui.NewTester(View(model), 360, 640)
 	defer tt.Close()
 
 	waitText(t, tt, "管理页")
-	friends = []store.Friend{{Alias: "bob", DisplayName: "Bob", PSK: "aa", Enabled: true}}
+	services = []store.Service{{Name: "blog", Title: "博客", Enabled: true}}
 	if err := tt.Click("刷新"); err != nil {
 		t.Fatalf("click 刷新: %v", err)
 	}
-	waitText(t, tt, "Bob")
+	waitText(t, tt, "博客")
 }
 
 func TestModelOpenHomeSwitchesToList(t *testing.T) {
 	model := NewModel(func() ([]Entry, error) {
-		return BuildEntries(nil, nil, 7799, ""), nil
+		return BuildEntries(nil, 7799, ""), nil
 	}, Settings{
 		GetPort: func() int { return 7799 },
 		SetPort: func(int) error { return nil },
