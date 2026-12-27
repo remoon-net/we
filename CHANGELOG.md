@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.1] - 2026-12-27
+
+- 修复: 隧道 HTTP 转发支持 WebSocket 协议升级（保留 `Upgrade`/`Connection`，101 双向转发）
+- 修复: 避免 `make android packages` 重复构建前端
+- 变更: 好友主页改为 `<friend>.we.localhost` 隐式 `@` 服务，移除 `home` 保留键（显式 `home.<friend>.we.localhost` 为普通服务名）；同步更新好友服务发现与浏览器 e2e
+
 ## [0.6.0] - 2026-12-27
 
 - 变更: 适配 we-local 0.5.0（隧道多路复用切换为 smux，sdk.Node 移除内置 services 与 `Do` / `Fetch`，仅保留 `Listen` / `OpenStream`）
