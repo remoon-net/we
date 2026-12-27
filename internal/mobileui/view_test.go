@@ -296,3 +296,19 @@ func TestViewRefreshReloads(t *testing.T) {
 	}
 	waitText(t, tt, "Bob")
 }
+
+func TestModelOpenHomeSwitchesToList(t *testing.T) {
+	model := NewModel(func() ([]Entry, error) {
+		return BuildEntries(nil, nil, 7799, ""), nil
+	}, Settings{
+		GetPort: func() int { return 7799 },
+		SetPort: func(int) error { return nil },
+	})
+	tt := ui.NewTester(View(model), 360, 640)
+	defer tt.Close()
+
+	model.OpenSettings()
+	waitText(t, tt, "服务端口")
+	model.OpenHome()
+	waitText(t, tt, "管理页")
+}

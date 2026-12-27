@@ -13,7 +13,7 @@ pnpm -C web install
 pnpm -C web build && go run .
 ```
 
-启动后会显示托盘图标，点击即可打开管理面板。本地数据保存在 MyGo 用户数据目录下的 `pb_data`（Linux 为 `$XDG_CONFIG_HOME/we-local/pb_data`，默认 `~/.config/we-local/pb_data`；Android 为应用用户数据目录）。在源码目录运行（如 `go run .`）时改用仓库根目录的 `./pb_data`，避免与安装版冲突；可用环境变量 `WE_DATA_DIR` 覆盖。
+启动后会显示原生首页并显示托盘图标，左键点击托盘图标切换窗口显示/隐藏（在最前时隐藏，否则恢复并聚焦到上次界面），右键菜单可打开浏览器管理页、原生设置页、切换服务或退出。本地数据保存在 MyGo 用户数据目录下的 `pb_data`（Linux 为 `$XDG_CONFIG_HOME/we-local/pb_data`，默认 `~/.config/we-local/pb_data`；Android 为应用用户数据目录）。在源码目录运行（如 `go run .`）时改用仓库根目录的 `./pb_data`，避免与安装版冲突；可用环境变量 `WE_DATA_DIR` 覆盖。
 
 首次启动会自动创建初始超级管理员：`admin@we-net.localhost` / `admin@we-net.localhost`。
 

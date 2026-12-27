@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/egoist/mygo"
@@ -64,7 +65,7 @@ func setupPlatformUI(st *store.Store, settings *appSettings, service *localServi
 	})
 	mygo.App.WhenReady(func() {
 		settingsWin := mygo.NewWindow(mygo.WindowOptions{
-			Title:   "we-local 设置",
+			Title:   "we-local",
 			Width:   400,
 			Height:  640,
 			Hidden:  true,
@@ -88,6 +89,19 @@ func setupPlatformUI(st *store.Store, settings *appSettings, service *localServi
 					log.Printf("打开管理页失败: %v", err)
 				}
 			}()
+		}
+		showWindow := func() {
+			settingsWin.Update(model.Refresh)
+			settingsWin.Show()
+			settingsWin.Focus()
+		}
+		showHome := func() {
+			model.OpenHome()
+			showWindow()
+		}
+		showSettings := func() {
+			model.OpenSettings()
+			showWindow()
 		}
 		var adminItem, serviceItem *mygo.MenuItem
 		syncMenu := func() {
@@ -113,28 +127,41 @@ func setupPlatformUI(st *store.Store, settings *appSettings, service *localServi
 		menu := mygo.NewMenu([]*mygo.MenuItem{
 			adminItem,
 			mygo.Separator(),
-			{Label: "设置", Click: func(*mygo.MenuItem, *mygo.Window) {
-				model.OpenSettings()
-				settingsWin.Update(model.Refresh)
-				settingsWin.Show()
-				settingsWin.Focus()
-			}},
+			{Label: "设置", Click: func(*mygo.MenuItem, *mygo.Window) { showSettings() }},
 			mygo.Separator(),
 			serviceItem,
 			mygo.Separator(),
 			{Role: mygo.RoleQuit},
 		})
-		t, err := mygo.NewTray(mygo.TrayOptions{
+		trayOpts := mygo.TrayOptions{
 			Icon:    trayIcon,
 			ToolTip: "we-local",
-			Menu:    menu,
-		})
+		}
+		if runtime.GOOS == "linux" {
+			trayOpts.Menu = menu
+		}
+		t, err := mygo.NewTray(trayOpts)
 		if err != nil {
 			log.Printf("托盘初始化失败: %v", err)
 			return
 		}
 		tray = t
+		t.OnClick(func() {
+			if settingsWin.IsVisible() && settingsWin.IsFocused() {
+				settingsWin.Hide()
+				return
+			}
+			showWindow()
+		})
+		if runtime.GOOS != "linux" {
+			t.OnRightClick(func() {
+				t.SetMenu(menu)
+				defer t.SetMenu(nil)
+				t.PopUpMenu()
+			})
+		}
 		service.SetOnChange(func() { mygo.RunOnMain(syncMenu) })
 		syncMenu()
+		showHome()
 	})
 }

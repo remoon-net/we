@@ -79,6 +79,11 @@ func (m *Model) Refresh() {
 	m.tick.Update(func(n int) int { return n + 1 })
 }
 
+// OpenHome switches the view to its entry list page.
+func (m *Model) OpenHome() {
+	m.page.Set(0)
+}
+
 // OpenSettings switches the view to its settings page.
 func (m *Model) OpenSettings() {
 	m.openSettings()

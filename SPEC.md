@@ -77,14 +77,14 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
 - 永不使用 TLS（本地 loopback，隧道加密在 we-local 层）
 
 ## 3. 行为 / 用户场景
-- 场景 1（管理）：托盘点击打开 `http://we-net.localhost:7799`，看到好友列表，可添加好友、配置暴露服务与主页
+- 场景 1（管理）：桌面端正常启动显示原生首页，左键点击托盘图标切换窗口显示（在最前时隐藏到托盘，否则恢复并聚焦到上次界面）；原生首页展示「管理页」「我的主页」「好友」「我的服务」入口，点击「管理页」用浏览器打开 `http://we-net.localhost:7799` 管理面板；右键菜单可打开管理页/原生设置页/服务开关/退出
 - 场景 2（主页）：访问 `http://we.localhost:7799` 看到自己主页（默认 welocal_home，可改成反代其它端口）；访问 `http://<friend>.we.localhost:7799` 打开好友主页（经隧道）
 - 场景 3（互访）：访问 `http://blog.<friend>.we.localhost:7799` 走隧道访问好友暴露的服务；好友访问我的 `<service>.we-net.localhost` 经隧道 + Caddy 反代到本机 upstream
 - 场景 4（移动端，Android）：手机上打开 MyGo App，主页显示入口列表；点击用系统浏览器打开管理页、我的主页、好友主页或我的服务链接；App 切到后台后本地服务仍经常驻前台服务存活
 - 场景 5（配对）：A 生成邀请链接/二维码与 6 位码 → B 粘贴链接并输入 6 位码 → 双方自动互写好友并建立连接，免手动配置即可互访
 
 ## 4. 验收标准（必须可验证）
-- AC-0（阶段 0，已完成）：`go build ./...` 与 `pnpm -C web build` 通过；程序启动后 Caddy 监听 7799、PocketBase 零端口且 cron 正常、托盘可点击打开管理页、四个 host 路由命中
+- AC-0（阶段 0，已完成）：`go build ./...` 与 `pnpm -C web build` 通过；程序启动后 Caddy 监听 7799、PocketBase 零端口且 cron 正常、正常启动显示原生首页、托盘左键切换窗口显示（最前时隐藏，否则恢复并聚焦上次界面）、右键菜单可打开浏览器管理页、四个 host 路由命中
 - AC-1（阶段 1）：
   - 全新数据目录启动后自动创建 `settings` / `friends` / `services` / `linkers` 集合与默认 settings 键（`name`/`profile`/`stun_urls`）
   - PocketBase 内置 CRUD（`/api/collections/{collection}/records`）可完成规定的 CRUD；本地 loopback 请求经中间件自动以 superuser 身份执行（`InstallFunc` 创建初始 superuser `admin@we-net.localhost` / `admin@we-net.localhost`）；错误响应沿用 PB 默认结构 `{"status","message","data"}`；`identity_private` 与 `psk` 为 `hidden` 字段（PB 默认对 superuser 可见，本地 loopback 自动 superuser 可读写，不做额外脱敏）
