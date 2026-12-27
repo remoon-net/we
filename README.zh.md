@@ -121,7 +121,7 @@ we local 不是通用 VPN：它不会创建系统级 IP 网络，也不会转发
 sudo systemctl enable --now we-local-headless
 ```
 
-安装后不会自动启用或启动该服务。
+安装后不会自动启用或启动该服务。包推荐安装 `needrestart`，通过 `apt` 升级且服务正在运行时，会提示是否重启该服务。
 
 ## 第一次使用
 

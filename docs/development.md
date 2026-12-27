@@ -41,7 +41,7 @@ pnpm -C web build && go run .
 
 数据保存在 `$XDG_CONFIG_HOME/we-local/pb_data`（默认 `~/.config/we-local/pb_data`，systemd 服务需确保对应目录可写）；端口来自 `$XDG_CONFIG_HOME/we-local/preferences.json`（默认 `7799`），可在其中写入 `{"port": 7799}` 修改。
 
-纯服务器使用单独打包的 `we-local-headless_<version>_amd64.deb`：不依赖 GTK/显示服务器（不走 MyGo 桌面打包），仅包含 headless 二进制 `/usr/bin/we-local-headless` 与 systemd 服务 `/usr/lib/systemd/system/we-local-headless.service`（默认不启用、不启动，状态目录 `/var/lib/we-local-headless`）。手动启用：
+纯服务器使用单独打包的 `we-local-headless_<version>_amd64.deb`：不依赖 GTK/显示服务器（不走 MyGo 桌面打包），仅包含 headless 二进制 `/usr/bin/we-local-headless` 与 systemd 服务 `/usr/lib/systemd/system/we-local-headless.service`（默认不启用、不启动，状态目录 `/var/lib/we-local-headless`）。包推荐安装 `needrestart`：通过 `apt` 升级且服务正在运行时，`needrestart` 会询问是否重启 `we-local-headless.service`（`dpkg -i` 不会触发该提示）。手动启用：
 
 ```sh
 sudo systemctl enable --now we-local-headless

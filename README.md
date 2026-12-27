@@ -121,7 +121,7 @@ Enable and start the systemd service:
 sudo systemctl enable --now we-local-headless
 ```
 
-The service is not enabled automatically during installation.
+The service is not enabled automatically during installation. The package recommends `needrestart`, so `apt` upgrades prompt to restart the service when it is running.
 
 ## Getting started
 

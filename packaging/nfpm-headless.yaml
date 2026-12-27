@@ -11,6 +11,8 @@ homepage: https://we.remoon.net
 license: GPL-3.0-only
 depends:
   - ca-certificates
+recommends:
+  - needrestart
 deb:
   compression: xz
 contents:
