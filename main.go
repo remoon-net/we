@@ -134,6 +134,9 @@ func pollLinkerStatus(ctx context.Context, coord *node.Coordinator) {
 
 func run() error {
 	mygo.App.SetName("we-local")
+	if !mygo.App.RequestSingleInstanceLock() {
+		return nil
+	}
 	headless, pbArgs := parseHeadlessArgs(os.Args[1:])
 	port := userprefs.Port()
 

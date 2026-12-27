@@ -162,6 +162,9 @@ func setupPlatformUI(st *store.Store, settings *appSettings, service *localServi
 				t.PopUpMenu()
 			})
 		}
+		mygo.App.OnSecondInstance(func([]string, string) {
+			showWindow()
+		})
 		service.SetOnChange(func() { mygo.RunOnMain(syncMenu) })
 		syncMenu()
 		showHome()
