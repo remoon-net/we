@@ -33,6 +33,7 @@ import (
 	"remoon.net/we/internal/node"
 	"remoon.net/we/internal/pair"
 	"remoon.net/we/internal/store"
+	"remoon.net/we/internal/tunnelhttp"
 	"remoon.net/we/internal/userprefs"
 	"remoon.net/we/web"
 )
@@ -153,10 +154,20 @@ func run() error {
 	}
 	defer sdkNode.Close()
 
+	tunnelHTTP, err := tunnelhttp.NewNode(tunnelhttp.NodeConfig{
+		Domain:     "we.localhost",
+		OpenStream: sdkNode.OpenStream,
+	})
+	if err != nil {
+		return fmt.Errorf("启动隧道 HTTP 客户端失败: %w", err)
+	}
+	defer func() { _ = tunnelHTTP.Close() }()
+	tunnelNode := &tunnelHTTPNode{Node: sdkNode, http: tunnelHTTP}
+
 	coord := node.NewWithPort(sdkNode, st, port)
-	pairSvc := pair.NewService(st, sdkNode, coord)
+	pairSvc := pair.NewService(st, tunnelNode, coord)
 	pairSvc.RegisterPocketBaseHooks(pb)
-	friendInfoSvc := friendinfo.NewService(st, sdkNode, userprefs.Port)
+	friendInfoSvc := friendinfo.NewService(st, tunnelNode, userprefs.Port)
 
 	pbHandler, err := startPocketBase(pb, pairSvc, friendInfoSvc, port, pbArgs)
 	if err != nil {
@@ -190,7 +201,7 @@ func run() error {
 	caddymod.SetRuntime(&caddymod.Runtime{
 		PB:     pbHandler,
 		Web:    webHandler,
-		Tunnel: newTunnelHandler(sdkNode),
+		Tunnel: newTunnelHandler(tunnelNode),
 		Whip: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			relay.ServeWhip(r.Context(), w, r, sdkNode.HandleCarrier)
 		}),
@@ -768,7 +779,6 @@ func staticFileExists(buildFS fs.FS, urlPath string) bool {
 
 type emptyNodeConfig struct{}
 
-func (emptyNodeConfig) Domain() string                    { return "we.localhost" }
 func (emptyNodeConfig) Profiles() map[string]sdk.Profile  { return nil }
 func (emptyNodeConfig) DefaultProfile() string            { return "" }
 func (emptyNodeConfig) Peers() []sdk.PeerConfig           { return nil }
@@ -776,6 +786,15 @@ func (emptyNodeConfig) Device() (*sdk.DeviceConfig, bool) { return nil, false }
 
 type tunnelDoer interface {
 	Do(*http.Request) (*http.Response, error)
+}
+
+type tunnelHTTPNode struct {
+	*sdk.Node
+	http *tunnelhttp.Node
+}
+
+func (n *tunnelHTTPNode) Do(req *http.Request) (*http.Response, error) {
+	return n.http.Do(req)
 }
 
 func newTunnelHandler(node tunnelDoer) http.Handler {

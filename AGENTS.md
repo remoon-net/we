@@ -39,6 +39,7 @@
 - 前后端分离；不做集成/部署胶水（CORS）。
 - `web/src/routes/+layout.ts` 必须 `export const trailingSlash = 'always';`
 - 隧道引擎直接 import we-local 的 `sdk` 包（`remoon.net/we-local/sdk`），不重写协议；本地开发用 go.mod `replace` 指向 `../we-local`。
+- we-local 只提供隧道与 `sdk.Node.Listen()` / `OpenStream()`；HTTP-over-tunnel（Host 路由、反代、出站 HTTP client）集中在 `internal/tunnelhttp`，不要 import `we-local/gateway` 或依赖已移除的 `sdk.Node.Do`/`Fetch`。
 - we-local 是独立仓库：需要修改 we-local 时先征得确认，改动与提交都在 `../we-local` 仓库完成；we 只更新 replace 指向与依赖用法。
 - 内嵌 Caddy 作唯一前层：Caddyfile 是唯一路由配置中心，增删路由走 Caddy 热重载（`caddy.Load`），不改 Go 代码。
 - 前端类型与后端接口同步，避免字段漂移；错误响应沿用 PocketBase 默认结构 `{"status","message","data"}`。

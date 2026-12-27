@@ -9,10 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"remoon.net/we-local/gateway"
 	"remoon.net/we-local/relay"
 	"remoon.net/we-local/sdk"
 	"remoon.net/we-local/tunnel"
+
+	"remoon.net/we/internal/tunnelhttp"
 )
 
 // TestDirectWhipHandshake verifies a friend can dial another node's whip
@@ -38,7 +39,7 @@ func TestDirectWhipHandshake(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("SetDeviceOptions A: %v", err)
 	}
-	gwA, err := gateway.NewNode(gateway.NodeConfig{
+	gwA, err := tunnelhttp.NewNode(tunnelhttp.NodeConfig{
 		Services: map[string]http.Handler{
 			"echo": http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				_, _ = io.WriteString(w, "ok")
@@ -46,7 +47,7 @@ func TestDirectWhipHandshake(t *testing.T) {
 		},
 	})
 	if err != nil {
-		t.Fatalf("gateway.NewNode A: %v", err)
+		t.Fatalf("tunnelhttp.NewNode A: %v", err)
 	}
 	httpCtx, httpCancel := context.WithCancel(context.Background())
 	t.Cleanup(httpCancel)
@@ -93,6 +94,7 @@ func TestDirectWhipHandshake(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("AddPeer B: %v", err)
 	}
+	clientB := tunnelHTTPClient(t, nodeB)
 
 	deadline := time.Now().Add(5 * time.Second)
 	var lastErr error
@@ -103,7 +105,7 @@ func TestDirectWhipHandshake(t *testing.T) {
 			cancel()
 			t.Fatal(err)
 		}
-		resp, err := nodeB.Do(req)
+		resp, err := clientB.Do(req)
 		if err != nil {
 			cancel()
 			lastErr = err

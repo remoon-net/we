@@ -49,7 +49,7 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
 - 新增配对 HTTP 接口：`POST /api/welocal/pair/invite`、`POST /api/welocal/pair/join`（注册在 PocketBase Router，沿用 JSON 错误结构）
 - 前端好友页增加配对入口：生成邀请（复制链接、二维码、6 位码、过期提示）与加入邀请（粘贴链接 + 输入 6 位码）；二维码使用前端 npm `qrcode` 依赖
 - 生成邀请的 A 端 `whip_urls` 取自已启用 `linkers` 的 `whip` 字段，无法获取时给出明确错误（B 需要用它拨号 A）；加入的 B 端 `whip_urls` 可选（缺省取本机启用 linkers 的 `whip`，可为空），为空时由 B 主动连接 A，A 复用该隧道双向访问 B
-- we-local sdk 支持单条隧道双向复用：出站 session 也接受对端请求（`ManagerConfig.OnSession`），网关的 friend session source 优先使用活跃入站 session、否则走本机出站 manager；无 `whip_urls` 的 peer 仍可接收并复用入站连接；peer 既无出站 manager 又无活跃入站 session 时立即返回 `ErrPeerNotConnected`，tunnel handler 返回 502 `friend_offline`「好友未连接」
+- we-local sdk 支持单条隧道双向复用：出站 session 也接受对端请求（`ManagerConfig.OnSession`），`sdk.Node.OpenStream` 优先复用活跃入站 session、否则走本机出站 manager；无 `whip_urls` 的 peer 仍可接收并复用入站连接；peer 既无出站 manager 又无活跃入站 session 时立即返回 `ErrPeerNotConnected`，tunnel handler 返回 502 `friend_offline`「好友未连接」
 
 ### 阶段 5：移动端（Android，已完成）
 - 同一主程序支持 Android（Go 构建标签区分桌面/移动）：手机上同样运行 PocketBase（零端口）、内嵌 Caddy（127.0.0.1:7799）与 we-local sdk；桌面与 Android 数据目录均使用 MyGo 用户数据目录（`PathUserData` 下 `pb_data`）
@@ -73,7 +73,7 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
 ### 不做（Non-goals）
 - 不做 iOS 移动端
 - 不做 VPN / TUN / 整网 IP
-- we-local 为独立仓库，仅通过 sdk / gateway 集成；修改 we-local 前先征得确认（阶段 4 配对模式已确认需修改）
+- we-local 为独立仓库，仅通过 `sdk` 的 `Listen`/`OpenStream` 集成（HTTP over tunnel 由 we 的 `internal/tunnelhttp` 实现，不再使用 `we-local/gateway`）；修改 we-local 前先征得确认（阶段 4 配对模式已确认需修改）
 - 永不使用 TLS（本地 loopback，隧道加密在 we-local 层）
 
 ## 3. 行为 / 用户场景

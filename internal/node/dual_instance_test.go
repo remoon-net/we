@@ -14,6 +14,7 @@ import (
 	"remoon.net/we-local/sdk"
 
 	"remoon.net/we/internal/store"
+	"remoon.net/we/internal/tunnelhttp"
 )
 
 func TestDualInstanceTunnelInterop(t *testing.T) {
@@ -52,6 +53,14 @@ func TestDualInstanceTunnelInterop(t *testing.T) {
 	}
 	nodeA := newNode(stA, caddyA)
 	nodeB := newNode(stB, caddyB)
+	clientA := tunnelHTTPClient(t, nodeA)
+	clientB := tunnelHTTPClient(t, nodeB)
+	clientOf := func(node *sdk.Node) *tunnelhttp.Node {
+		if node == nodeA {
+			return clientA
+		}
+		return clientB
+	}
 
 	post := func(mux http.Handler, token, path string, body any) []byte {
 		t.Helper()
@@ -149,7 +158,7 @@ func TestDualInstanceTunnelInterop(t *testing.T) {
 				cancel()
 				t.Fatal(err)
 			}
-			resp, err := node.Do(req)
+			resp, err := clientOf(node).Do(req)
 			if err != nil {
 				cancel()
 				lastErr = err
@@ -220,7 +229,7 @@ func TestDualInstanceTunnelInterop(t *testing.T) {
 	for {
 		ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://home.b.we.localhost/offline", nil)
-		_, err := nodeA.Do(req)
+		_, err := clientA.Do(req)
 		cancel()
 		if err != nil {
 			break

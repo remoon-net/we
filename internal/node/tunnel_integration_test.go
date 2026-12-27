@@ -25,7 +25,6 @@ import (
 
 type testSDKConfig struct{}
 
-func (testSDKConfig) Domain() string { return "we.localhost" }
 func (testSDKConfig) Profiles() map[string]sdk.Profile {
 	return map[string]sdk.Profile{
 		"default": {
@@ -256,6 +255,7 @@ func TestInboundTunnelServiceDispatch(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("visitor AddPeer: %v", err)
 	}
+	visitorHTTP := tunnelHTTPClient(t, visitor)
 
 	get := func(host, path string, wantStatus int) string {
 		t.Helper()
@@ -270,7 +270,7 @@ func TestInboundTunnelServiceDispatch(t *testing.T) {
 				cancel()
 				t.Fatal(err)
 			}
-			resp, err := visitor.Do(req)
+			resp, err := visitorHTTP.Do(req)
 			if err != nil {
 				cancel()
 				lastErr = err
@@ -320,7 +320,7 @@ func TestInboundTunnelServiceDispatch(t *testing.T) {
 	for {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://docs.host.we.localhost/docs-off", nil)
-		resp, err := visitor.Do(req)
+		resp, err := visitorHTTP.Do(req)
 		if err != nil {
 			cancel()
 			if time.Now().After(deadline) {

@@ -110,6 +110,7 @@ curl -H 'Host: we-net.localhost:7799' http://127.0.0.1:17799/
 │   ├── node/               # store 配置 → we-local sdk 节点同步
 │   ├── pair/               # 好友配对服务
 │   ├── store/              # PocketBase 集合、迁移与钩子
+│   ├── tunnelhttp/         # 基于 we-local Listen/OpenStream 的 HTTP 客户端与服务分发
 │   └── userprefs/          # MyGo 用户偏好（端口、自启动）
 ├── modules/androidbg/      # Android specialUse 前台服务原生模块
 ├── web/                    # SvelteKit 管理面板（adapter-static，go:embed）

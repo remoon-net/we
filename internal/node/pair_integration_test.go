@@ -53,7 +53,7 @@ func newPairTestInstance(t *testing.T, marker string, linker *mockLinker, ep str
 	t.Cleanup(func() { _ = node.Close() })
 
 	coord := newCoordinator(node, st, NewServiceForwarder(caddy.Listener.Addr().String()))
-	pairSvc := pair.NewService(st, node, coord)
+	pairSvc := pair.NewService(st, pairTunnelNode(t, node), coord)
 	pairSvc.RegisterPocketBaseHooks(app)
 	st.OnEvent(coord.HandleEvent)
 	if err := coord.Sync(); err != nil {
@@ -124,6 +124,7 @@ func waitFriend(t *testing.T, inst *pairTestInstance, check func([]store.Friend)
 
 func pollNodeGet(t *testing.T, node *sdk.Node, host, path string, wantStatus int, timeout time.Duration) string {
 	t.Helper()
+	client := tunnelHTTPClient(t, node)
 	deadline := time.Now().Add(timeout)
 	var lastStatus int
 	var lastBody string
@@ -135,7 +136,7 @@ func pollNodeGet(t *testing.T, node *sdk.Node, host, path string, wantStatus int
 			cancel()
 			t.Fatal(err)
 		}
-		resp, err := node.Do(req)
+		resp, err := client.Do(req)
 		if err != nil {
 			cancel()
 			lastErr = err

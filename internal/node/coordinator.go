@@ -13,12 +13,12 @@ import (
 	"sync"
 	"time"
 
-	"remoon.net/we-local/gateway"
 	"remoon.net/we-local/relay"
 	"remoon.net/we-local/sdk"
 	"remoon.net/we-local/tunnel"
 
 	"remoon.net/we/internal/store"
+	"remoon.net/we/internal/tunnelhttp"
 )
 
 const (
@@ -335,7 +335,7 @@ func (c *Coordinator) Serve(ctx context.Context, ln net.Listener) error {
 	if ln == nil {
 		return fmt.Errorf("node: nil listener")
 	}
-	gw, err := gateway.NewNode(gateway.NodeConfig{Domain: "we.localhost"})
+	gw, err := tunnelhttp.NewNode(tunnelhttp.NodeConfig{Domain: "we.localhost"})
 	if err != nil {
 		return err
 	}
