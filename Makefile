@@ -7,9 +7,18 @@ NFPM ?= $(GO) tool nfpm
 VERSION ?= 0.6.3
 export VERSION
 
-# UPLOAD=1 时桌面构建加 -upload，上传到 GitHub 草稿发布（v$(VERSION)）。
+# UPLOAD=1 时构建并上传到 GitHub 草稿发布（v$(VERSION)）：桌面用 mygo
+# build -upload，Android 额外用 gh 上传 APK（mygo -upload 不含 apk）。
 REPO ?= remoon-net/we
 MYGO_UPLOAD := $(if $(UPLOAD), -upload)
+
+define upload_android_assets
+if [ -n "$(UPLOAD)" ]; then \
+	gh release view v$(VERSION) --repo $(REPO) >/dev/null 2>&1 || \
+		gh release create v$(VERSION) --repo $(REPO) --draft --title v$(VERSION); \
+	gh release upload v$(VERSION) --repo $(REPO) --clobber dist/android/*.apk; \
+fi
+endef
 
 # .env 里的值不加引号，原样导出给 mygo build / 子进程。
 export GH_TOKEN GITHUB_TOKEN MYGO_UPDATER_PRIVATE_KEY MYGO_ANDROID_KEYSTORE_PASSWORD
@@ -69,7 +78,7 @@ for apk in "$$tmp/$(1)"/android/*.apk; do \
 done
 endef
 
-.PHONY: help install web run test build vet check packages upload-android linux linux-headless windows android android-clean android-universal android-arm64 android-arm android-amd64 dev-android
+.PHONY: help install web run test build vet check packages linux linux-headless windows android android-clean android-universal android-arm64 android-arm android-amd64 dev-android
 
 ifdef MYGO_SKIP_WEB
 WEB_PREREQ :=
@@ -118,21 +127,17 @@ linux-headless: $(WEB_PREREQ) ## 构建 Linux headless deb 安装包
 windows: $(WEB_PREREQ) ## 构建 Windows 安装程序
 	$(GO) tool mygo build$(MYGO_UPLOAD) -platform windows/amd64
 
-upload-android: ## 上传 dist/android 的 APK 到 GitHub Release v$(VERSION)（需 gh）
-	@set -e; \
-	gh release view v$(VERSION) --repo $(REPO) >/dev/null 2>&1 || \
-		gh release create v$(VERSION) --repo $(REPO) --draft --title v$(VERSION); \
-	gh release upload v$(VERSION) --repo $(REPO) --clobber dist/android/*.apk
-
 android: android-clean $(WEB_PREREQ) ## 构建 Android 签名包（按 ABI 拆分的 APK，交互输入密码）
 	@set -e; $(call android_pass); \
 	MYGO_ANDROID_KEYSTORE_PASSWORD="$$password" MYGO_SKIP_WEB=1 $(MAKE) android-arm64 android-arm android-amd64
+	@set -e; $(call upload_android_assets)
 
 android-clean:
 	@rm -f dist/android/*.apk dist/android/*.aab
 
 android-universal: $(WEB_PREREQ) ## 构建 Android 通用 APK/AAB
 	@$(call android_build_universal)
+	@set -e; $(call upload_android_assets)
 
 android-arm64: $(WEB_PREREQ) ## 构建 Android arm64-v8a APK
 	@$(call android_build_abi,arm64,arm64-v8a)
