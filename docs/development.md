@@ -72,7 +72,7 @@ make android-universal
 
 `make linux-headless` 通过 `go tool nfpm` 调用 Go 模块内锁定的 nfpm（版本见 `go.mod` 的 `tool` 指令），无需单独安装。
 
-安装包版本由 `VERSION` 控制，Makefile 默认 `VERSION=0.6.3`（与 `CHANGELOG.md` 当前版本一致），可在 `.env` 里写 `VERSION=0.7.0` 或用 `VERSION=0.7.0 make packages` 覆盖。`mygo.config.ts` 读取 `process.env.VERSION`，未设置时（如直接运行 `go tool mygo`）使用 `0.0.0`。
+安装包版本由 `VERSION` 控制，Makefile 默认 `VERSION=0.7.0`（与 `CHANGELOG.md` 当前版本一致），可在 `.env` 里写 `VERSION=0.8.0` 或用 `VERSION=0.8.0 make packages` 覆盖。`mygo.config.ts` 读取 `process.env.VERSION`，未设置时（如直接运行 `go tool mygo`）使用 `0.0.0`。
 
 产物分别位于：
 

@@ -4,7 +4,7 @@
 PNPM ?= pnpm
 GO ?= go
 NFPM ?= $(GO) tool nfpm
-VERSION ?= 0.6.3
+VERSION ?= 0.7.0
 export VERSION
 
 # UPLOAD=1 时构建并上传到 GitHub 草稿发布（v$(VERSION)）：桌面用 mygo

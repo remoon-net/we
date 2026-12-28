@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.6.3] - 2026-12-28
+## [0.7.0] - 2026-12-28
 
 - 变更: headless deb 推荐 needrestart，通过 apt 升级后提示重启服务
 - 添加: 桌面端原生设置支持「随桌面登录启动」（状态来自系统 autostart，Android 隐藏该选项）
