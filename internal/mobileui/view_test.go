@@ -345,6 +345,30 @@ func TestViewRefreshReloads(t *testing.T) {
 	waitText(t, tt, "博客")
 }
 
+func TestViewHomeShowsVersion(t *testing.T) {
+	model := NewModel(func() ([]Entry, error) {
+		return BuildEntries(nil, 7799, ""), nil
+	}, Settings{Version: "1.2.3"})
+	tt := ui.NewTester(View(model), 360, 640)
+	defer tt.Close()
+
+	waitText(t, tt, "管理页")
+	if !tt.HasText("v1.2.3") {
+		t.Fatalf("missing version; texts = %q", tt.Texts())
+	}
+
+	other := NewModel(func() ([]Entry, error) {
+		return BuildEntries(nil, 7799, ""), nil
+	}, Settings{})
+	tt2 := ui.NewTester(View(other), 360, 640)
+	defer tt2.Close()
+
+	waitText(t, tt2, "管理页")
+	if tt2.HasText("v0.0.0") {
+		t.Fatalf("version should be hidden when empty; texts = %q", tt2.Texts())
+	}
+}
+
 func TestModelOpenHomeSwitchesToList(t *testing.T) {
 	model := NewModel(func() ([]Entry, error) {
 		return BuildEntries(nil, 7799, ""), nil

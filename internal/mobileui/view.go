@@ -17,6 +17,8 @@ type Loader func() ([]Entry, error)
 // Settings reads and saves user-level app settings. Nil callbacks hide the
 // settings entry.
 type Settings struct {
+	// Version is the app version shown next to the home title; empty hides it.
+	Version        string
 	GetPort        func() int
 	SetPort        func(port int) error
 	ServiceRunning func() bool
@@ -142,6 +144,9 @@ func listView(m *Model) {
 	ui.Column().Style(pageStyle).Children(func() {
 		ui.Row().Style(headStyle).Children(func() {
 			ui.Text("we-local").Style(pageTitle).Role(ui.RoleHeading)
+			if m.settings.Version != "" {
+				ui.Text("v" + m.settings.Version).Style(itemSub)
+			}
 			ui.Spacer()
 			if m.settings.GetPort != nil && m.settings.SetPort != nil {
 				ui.Button("设置").OnClick(m.openSettings)

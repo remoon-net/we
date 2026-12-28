@@ -55,6 +55,7 @@ func setupPlatformUI(st *store.Store, settings *appSettings, service *localServi
 	model := mobileui.NewModel(func() ([]mobileui.Entry, error) {
 		return loadMobileEntries(st, settings.Port())
 	}, mobileui.Settings{
+		Version:        appVersion(),
 		GetPort:        settings.Port,
 		SetPort:        settings.SetPort,
 		ServiceRunning: service.Running,
@@ -133,11 +134,13 @@ func setupPlatformUI(st *store.Store, settings *appSettings, service *localServi
 			mygo.Separator(),
 			serviceItem,
 			mygo.Separator(),
+			{Label: "版本 v" + appVersion(), Disabled: true},
+			mygo.Separator(),
 			{Role: mygo.RoleQuit},
 		})
 		trayOpts := mygo.TrayOptions{
 			Icon:    trayIcon,
-			ToolTip: "we-local",
+			ToolTip: "we-local v" + appVersion(),
 		}
 		if runtime.GOOS == "linux" {
 			trayOpts.Menu = menu

@@ -27,6 +27,7 @@ func setupPlatformUI(st *store.Store, settings *appSettings, service *localServi
 	model := mobileui.NewModel(func() ([]mobileui.Entry, error) {
 		return loadMobileEntries(st, settings.Port())
 	}, mobileui.Settings{
+		Version:        appVersion(),
 		GetPort:        settings.Port,
 		SetPort:        settings.SetPort,
 		ServiceRunning: service.Running,
