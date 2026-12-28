@@ -3,12 +3,15 @@
 package main
 
 import (
+	"context"
 	"log"
 	"path/filepath"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"remoon.net/we/internal/appupdate"
 	"remoon.net/we/internal/mobileui"
 	"remoon.net/we/internal/store"
 	"remoon.net/we/internal/userprefs"
@@ -28,6 +31,7 @@ func setupPlatformUI(st *store.Store, settings *appSettings, service *localServi
 		return loadMobileEntries(st, settings.Port())
 	}, mobileui.Settings{
 		Version:        appVersion(),
+		CheckUpdate:    checkForUpdate,
 		GetPort:        settings.Port,
 		SetPort:        settings.SetPort,
 		ServiceRunning: service.Running,
@@ -80,6 +84,55 @@ func setupPlatformUI(st *store.Store, settings *appSettings, service *localServi
 
 // TODO: 开机自启设置（BOOT_COMPLETED 接收器 + 启动前台服务），
 // 设置页暂以「TODO：待实现」占位。
+
+// checkForUpdate asks GitHub Releases for the newest version. Android cannot
+// replace its own APK, so a newer one offers to open the download page.
+func checkForUpdate() {
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		latest, err := appupdate.LatestVersion(ctx, nil)
+		if err != nil {
+			log.Printf("检查更新失败: %v", err)
+			_, _ = mygo.Dialog.Message(mygo.MessageOptions{
+				Type:    mygo.MessageError,
+				Title:   "检查更新",
+				Message: "检查更新失败",
+				Detail:  err.Error(),
+			})
+			return
+		}
+		current := appVersion()
+		if !appupdate.Newer(current, latest) {
+			_, _ = mygo.Dialog.Message(mygo.MessageOptions{
+				Type:    mygo.MessageInfo,
+				Title:   "检查更新",
+				Message: "已是最新版本",
+				Detail:  "当前版本 v" + current,
+			})
+			return
+		}
+		res, err := mygo.Dialog.Message(mygo.MessageOptions{
+			Type:          mygo.MessageInfo,
+			Title:         "检查更新",
+			Message:       "发现新版本 v" + latest,
+			Detail:        "当前版本 v" + current + "，请前往网站下载安装包。",
+			Buttons:       []string{"去下载", "稍后"},
+			DefaultButton: 0,
+			CancelButton:  1,
+		})
+		if err != nil {
+			log.Printf("显示更新提示失败: %v", err)
+			return
+		}
+		if res.Button != 0 {
+			return
+		}
+		if err := mygo.Shell.OpenExternal(appupdate.DownloadURL); err != nil {
+			log.Printf("打开下载页失败: %v", err)
+		}
+	}()
+}
 
 var backgroundKeeper androidbg.Keeper
 

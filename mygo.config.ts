@@ -11,6 +11,10 @@ export default {
   copyright: "© 2026 ReMoon.net",
   publisher: "ReMoon.net",
   out: "dist",
+  updates: {
+    publicKey: "X+U/mm84xpKZA2cXI2xdUDMmWPZzinOJ629kchQtPWY=",
+    github: "remoon-net/we",
+  },
   linux: {
     maintainer: "shynome <shynome@gmail.com>",
     comment: "we local 桌面端",

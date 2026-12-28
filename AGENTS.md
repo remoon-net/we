@@ -70,6 +70,7 @@
 - MyGo 配置不要设置 `buildCommand`：配置了前端相关字段会触发 `bindings` 推断并构建/运行 app 生成 TypeScript 客户端，桌面构建会启动 PocketBase/Caddy，Android `no_default_driver` 构建会 panic；前端仍用 `pnpm -C web build` 单独构建（go:embed）。
 - Android 签名：`mygo.config.ts` 的 `android.keystore` 指向 `$HOME/well-net.jks`（alias `well-net`，与 `../well-android` 一致）；`make android` 交互读取一次密码并导出到本次 make 调用（`make android packages` 时桌面包同样按正式名称构建；CI 也可从外部环境变量传入），密码不写入仓库。未设置 `MYGO_ANDROID_KEYSTORE_PASSWORD` 时配置退回 debug key 签名，应用名改为 `we local debug`、包名改为 `net.remoon.we.debug`（`mygo.config.ts` 里按该环境变量分支），避免与正式包冲突。
 - `go tool mygo build -platform linux/amd64` 会清空 `dist/linux-amd64/`，所以 headless deb 产物放在单独的 `dist/linux-headless-amd64/`。
+- 自更新用 MyGo `plugins/updater`：`mygo.config.ts` 的 `updates.github = remoon-net/we`，公钥入库；私钥在 `~/.config/mygo/update-keys/mygo-update.key`，绝不入库，签名/上传构建时传 `MYGO_UPDATER_PRIVATE_KEY`。headless 不接；Linux deb 在 `/opt` 只读、`Updater.Enabled()` 为 false，由包管理器升级；Android 不接 updater，原生设置页「检查更新」调用 `internal/appupdate` 查 GitHub Releases 最新版本并提示打开 `https://we.remoon.net/download/`。
 
 ## Svelte AI 工具
 - 工作区已接入 Svelte 官方 AI 工具：本地 MCP 配置在 `.vscode/mcp.json`，skills 在 `.github/skills/`，Svelte 子代理在 `.github/agents/svelte-file-editor.agent.md`。

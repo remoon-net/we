@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/ui"
 
 	"remoon.net/we/internal/mobileui"
@@ -52,10 +53,12 @@ func isSourceTree() bool {
 }
 
 func setupPlatformUI(st *store.Store, settings *appSettings, service *localService) {
+	mygo.Use(updater.Plugin)
 	model := mobileui.NewModel(func() ([]mobileui.Entry, error) {
 		return loadMobileEntries(st, settings.Port())
 	}, mobileui.Settings{
 		Version:        appVersion(),
+		CheckUpdate:    updater.CheckForUpdates,
 		GetPort:        settings.Port,
 		SetPort:        settings.SetPort,
 		ServiceRunning: service.Running,
@@ -134,7 +137,7 @@ func setupPlatformUI(st *store.Store, settings *appSettings, service *localServi
 			mygo.Separator(),
 			serviceItem,
 			mygo.Separator(),
-			{Label: "版本 v" + appVersion(), Disabled: true},
+			{Label: "版本 v" + appVersion(), Click: func(*mygo.MenuItem, *mygo.Window) { updater.CheckForUpdates() }},
 			mygo.Separator(),
 			{Role: mygo.RoleQuit},
 		})

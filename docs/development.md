@@ -80,6 +80,18 @@ make android-universal
 - `dist/android/we-local-<version>-arm64-v8a.apk`、`-armeabi-v7a.apk`、`-x86_64.apk`（按 ABI 拆分，`make android` 默认产物）
 - `dist/android/we-local-<version>.apk`（通用 APK）与 `.aab`（单独运行 `make android-universal` 时生成）
 
+## 自动更新
+
+桌面 GUI 接入 MyGo 自更新（`github.com/egoist/mygo/plugins/updater`）：启动 10 秒后后台检查，之后每天检查一次；更新窗口提供安装/稍后/跳过；点击托盘菜单的「版本 vX.Y.Z」项或原生设置页「关于」里的「检查更新」按钮检查更新。headless 不接入；Linux deb 装在 `/opt` 由包管理器升级，`Updater.Enabled()` 为 false，会提示不可自更新。
+
+Android 不支持 MyGo 自更新（MyGo 只能替换可写的桌面安装位置，APK 由系统安装器管理）；原生设置页的「检查更新」改为查询 GitHub Releases 最新版本：有新版本时弹窗提示，点「去下载」用系统浏览器打开 `https://we.remoon.net/download/`。
+
+`mygo.config.ts` 的 `updates` 指向 GitHub Releases（`remoon-net/we`），公钥入库；签名私钥不入库：
+
+- 本机私钥：`~/.config/mygo/update-keys/mygo-update.key`（`go tool mygo keygen` 生成；丢失后已安装版本将无法更新，需妥善备份）
+- 签名构建：`MYGO_UPDATER_PRIVATE_KEY="$(cat ~/.config/mygo/update-keys/mygo-update.key)" VERSION=0.7.0 make packages`，除安装包外还会生成 `we-local-<version>-<platform>.tar.gz`、增量更新与 `update-<platform>.json`
+- 上传发布：`MYGO_UPDATER_PRIVATE_KEY=... go tool mygo build -platform windows/amd64 -upload`（需要 `GH_TOKEN`；发布说明取自 `CHANGELOG.md` 的对应版本章节）
+
 ## Android 构建与调试
 
 ```sh

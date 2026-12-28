@@ -39,8 +39,8 @@ import (
 )
 
 const (
-	initialSuperuserEmail    = store.InitialSuperuserEmail
-	initialSuperuserPassword = store.InitialSuperuserPassword
+	initialSuperuserEmail    = "admin@we.localhost"
+	initialSuperuserPassword = "admin@we.localhost"
 	adminTokenTTL            = 24 * time.Hour
 )
 

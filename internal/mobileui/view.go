@@ -18,7 +18,9 @@ type Loader func() ([]Entry, error)
 // settings entry.
 type Settings struct {
 	// Version is the app version shown next to the home title; empty hides it.
-	Version        string
+	Version string
+	// CheckUpdate opens the update check; nil hides the settings entry.
+	CheckUpdate    func()
 	GetPort        func() int
 	SetPort        func(port int) error
 	ServiceRunning func() bool
@@ -434,6 +436,20 @@ func settingsView(m *Model) {
 						ui.Text(m.notice).Style(noticeOK)
 					})
 				})
+				if m.settings.Version != "" || m.settings.CheckUpdate != nil {
+					ui.Column().Style(secStyle).Children(func() {
+						ui.Text("关于").Style(secTitle).Role(ui.RoleHeading)
+						ui.Column().Style(cardStyle).Children(func() {
+							ui.Text("we-local").Style(itemTitle)
+							if m.settings.Version != "" {
+								ui.Text("版本 v" + m.settings.Version).Style(emptyText)
+							}
+							if m.settings.CheckUpdate != nil {
+								ui.Button("检查更新").OnClick(m.settings.CheckUpdate)
+							}
+						})
+					})
+				}
 			})
 		})
 	})

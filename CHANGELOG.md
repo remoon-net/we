@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.3] - 2026-12-28
+
+- 变更: headless deb 推荐 needrestart，通过 apt 升级后提示重启服务
+- 添加: 桌面端原生设置支持「随桌面登录启动」（状态来自系统 autostart，Android 隐藏该选项）
+- 修复: 桌面端单实例锁，重复启动时唤起已有窗口
+- 添加: 原生首页标题后显示版本号，托盘菜单与 tooltip 显示版本号
+- 添加: 桌面端自更新（MyGo Updater 插件：启动后后台检查、原生更新窗口；托盘菜单「版本 vX.Y.Z」项与原生设置页「关于」均可检查更新；更新从 GitHub Releases 分发并校验签名）
+- 添加: Android 原生设置页「检查更新」：查询 GitHub Releases 最新版本，有新版本时提示并可打开下载页
+- 变更: 调整本机 host 布局——管理页改为 `we.localhost`，我的主页改为 `me.localhost`，本机服务改为 `<name>.me.localhost`；好友地址 `<alias>.we.localhost` / `<service>.<alias>.we.localhost` 保持不变；初始超级管理员改为 `admin@we.localhost`
+
 ## [0.6.2] - 2026-12-27
 
 - 变更: 桌面端正常启动显示原生 UI 首页；托盘左键在最前时隐藏到托盘，否则恢复并聚焦上次界面；右键菜单保留打开管理页/设置/服务开关/退出

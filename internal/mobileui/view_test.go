@@ -369,6 +369,48 @@ func TestViewHomeShowsVersion(t *testing.T) {
 	}
 }
 
+func TestViewSettingsShowsVersionAndCheckUpdate(t *testing.T) {
+	checked := 0
+	model := NewModel(func() ([]Entry, error) {
+		return BuildEntries(nil, 7799, ""), nil
+	}, Settings{
+		Version:     "1.2.3",
+		CheckUpdate: func() { checked++ },
+		GetPort:     func() int { return 7799 },
+		SetPort:     func(int) error { return nil },
+	})
+	tt := ui.NewTester(View(model), 360, 640)
+	defer tt.Close()
+
+	model.OpenSettings()
+	waitText(t, tt, "关于")
+	if !tt.HasText("版本 v1.2.3") {
+		t.Fatalf("missing version; texts = %q", tt.Texts())
+	}
+	if err := tt.Click("检查更新"); err != nil {
+		t.Fatalf("click 检查更新: %v", err)
+	}
+	if checked != 1 {
+		t.Fatalf("checked = %d, want 1", checked)
+	}
+
+	noUpdate := NewModel(func() ([]Entry, error) {
+		return BuildEntries(nil, 7799, ""), nil
+	}, Settings{
+		Version: "1.2.3",
+		GetPort: func() int { return 7799 },
+		SetPort: func(int) error { return nil },
+	})
+	tt2 := ui.NewTester(View(noUpdate), 360, 640)
+	defer tt2.Close()
+
+	noUpdate.OpenSettings()
+	waitText(t, tt2, "版本 v1.2.3")
+	if tt2.HasText("检查更新") {
+		t.Fatalf("check update should be hidden without callback; texts = %q", tt2.Texts())
+	}
+}
+
 func TestModelOpenHomeSwitchesToList(t *testing.T) {
 	model := NewModel(func() ([]Entry, error) {
 		return BuildEntries(nil, 7799, ""), nil
