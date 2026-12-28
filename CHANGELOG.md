@@ -6,7 +6,7 @@
 - 添加: 桌面端原生设置支持「随桌面登录启动」（状态来自系统 autostart，Android 隐藏该选项）
 - 修复: 桌面端单实例锁，重复启动时唤起已有窗口
 - 添加: 原生首页标题后显示版本号，托盘菜单与 tooltip 显示版本号
-- 添加: 桌面端自更新（MyGo Updater 插件：启动后后台检查、原生更新窗口；托盘菜单「版本 vX.Y.Z」项与原生设置页「关于」均可检查更新；更新从 GitHub Releases 分发并校验签名；`make` 构建会导出 `.env` 里的 `MYGO_UPDATER_PRIVATE_KEY` 签名，`UPLOAD=1 make android packages` 自动上传草稿 Release 含 APK）
+- 添加: 桌面端自更新（MyGo Updater 插件：启动后后台检查、原生更新窗口；托盘菜单「版本 vX.Y.Z」项与原生设置页「关于」均可检查更新；更新从 GitHub Releases 分发并校验签名；`make` 构建会导出 `.env` 里的 `MYGO_UPDATER_PRIVATE_KEY` 签名，`UPLOAD=1 make android packages` 自动上传草稿 Release 含 headless deb 与 APK）
 - 添加: Android 原生设置页「检查更新」：查询 GitHub Releases 最新版本，有新版本时提示并可打开下载页
 - 变更: 调整本机 host 布局——管理页改为 `we.localhost`，我的主页改为 `me.localhost`，本机服务改为 `<name>.me.localhost`；好友地址 `<alias>.we.localhost` / `<service>.<alias>.we.localhost` 保持不变；初始超级管理员改为 `admin@we.localhost`
 

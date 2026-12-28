@@ -93,7 +93,7 @@ Android 不支持 MyGo 自更新（MyGo 只能替换可写的桌面安装位置�
 - 本机私钥：`~/.config/mygo/update-keys/mygo-update.key`（`go tool mygo keygen` 生成；丢失后已安装版本将无法更新，需妥善备份）
 - `.env` 里设置 `MYGO_UPDATER_PRIVATE_KEY=<私钥>`（不加引号），Makefile 会导出给 `mygo build`；不设置则构建不签名
 - 签名构建：`make packages`，除安装包外还会生成 `we-local-<version>-<platform>.tar.gz`、增量更新与 `update-<platform>.json`
-- 上传发布：`UPLOAD=1` 表示构建后上传到 `v$(VERSION)` 的 GitHub 草稿发布：桌面用 `mygo build -upload`（安装包、归档与 `update-<platform>.json`；需要已登录 `gh` 或 `GH_TOKEN`；发布说明取自 `CHANGELOG.md` 的对应版本章节），Android 目标额外用 `gh` 上传 `dist/android/*.apk`（MyGo 的 `-upload` 不含 apk/aab；release 不存在时创建草稿）。完整流程：`UPLOAD=1 make android packages`
+- 上传发布：`UPLOAD=1` 表示构建后上传到 `v$(VERSION)` 的 GitHub 草稿发布：桌面用 `mygo build -upload`（安装包、归档与 `update-<platform>.json`；需要已登录 `gh` 或 `GH_TOKEN`；发布说明取自 `CHANGELOG.md` 的对应版本章节），`linux-headless` 的 deb 与 Android 的 `dist/android/*.apk` 由 Makefile 额外用 `gh` 上传（MyGo 的 `-upload` 不含它们；release 不存在时创建草稿）。完整流程：`UPLOAD=1 make android packages`
 - `.env`（已 gitignore）：Makefile 会自动读取（`-include .env`），可放 `GH_TOKEN` / `GITHUB_TOKEN`、`MYGO_UPDATER_PRIVATE_KEY`、`MYGO_ANDROID_KEYSTORE_PASSWORD` 等，格式为每行 `KEY=value`，值不要加引号（make 不会去掉引号）；`.env` 的值优先于 shell 环境变量，`make GH_TOKEN=...` 形式的命令行参数优先于 `.env`
 
 ## Android 构建与调试

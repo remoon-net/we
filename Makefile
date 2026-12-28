@@ -8,16 +8,20 @@ VERSION ?= 0.7.0
 export VERSION
 
 # UPLOAD=1 时构建并上传到 GitHub 草稿发布（v$(VERSION)）：桌面用 mygo
-# build -upload，Android 额外用 gh 上传 APK（mygo -upload 不含 apk）。
+# build -upload，其余（headless deb、Android APK）mygo -upload 不含，另用 gh 上传。
 REPO ?= remoon-net/we
 MYGO_UPLOAD := $(if $(UPLOAD), -upload)
 
-define upload_android_assets
+define upload_assets
 if [ -n "$(UPLOAD)" ]; then \
 	gh release view v$(VERSION) --repo $(REPO) >/dev/null 2>&1 || \
 		gh release create v$(VERSION) --repo $(REPO) --draft --title v$(VERSION); \
-	gh release upload v$(VERSION) --repo $(REPO) --clobber dist/android/*.apk; \
+	gh release upload v$(VERSION) --repo $(REPO) --clobber $(1); \
 fi
+endef
+
+define upload_android_assets
+$(call upload_assets,dist/android/*.apk)
 endef
 
 # .env 里的值不加引号，原样导出给 mygo build / 子进程。
@@ -123,6 +127,7 @@ linux-headless: $(WEB_PREREQ) ## 构建 Linux headless deb 安装包
 	mkdir -p dist/linux-headless-amd64
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 $(GO) build -trimpath -ldflags='-s -w -X github.com/egoist/mygo.packageName=we-local -X github.com/egoist/mygo.packageVersion=$(VERSION) -X github.com/egoist/mygo.packageIdentifier=net.remoon.we' -o dist/linux-headless-amd64/we-local-headless .
 	$(NFPM) package -f packaging/nfpm-headless.yaml -p deb -t "dist/linux-headless-amd64/we-local-headless_$(VERSION)_amd64.deb"
+	@set -e; $(call upload_assets,dist/linux-headless-amd64/we-local-headless_$(VERSION)_amd64.deb)
 
 windows: $(WEB_PREREQ) ## 构建 Windows 安装程序
 	$(GO) tool mygo build$(MYGO_UPLOAD) -platform windows/amd64
