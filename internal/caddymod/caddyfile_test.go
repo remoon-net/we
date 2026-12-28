@@ -33,7 +33,7 @@ func TestCaddyfileAdapts(t *testing.T) {
 
 func TestPBWithoutRuntime(t *testing.T) {
 	SetRuntime(nil)
-	req, _ := http.NewRequest(http.MethodGet, "http://we-net.localhost/api/health", nil)
+	req, _ := http.NewRequest(http.MethodGet, "http://we.localhost/api/health", nil)
 	rec := httptest.NewRecorder()
 	if err := new(PB).ServeHTTP(rec, req, nil); err != nil {
 		t.Fatal(err)

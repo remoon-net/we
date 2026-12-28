@@ -13,13 +13,13 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
 - go.mod 引用 we-local（`replace remoon.net/we-local => ../we-local`）、PocketBase、内嵌 Caddy、MyGo
 - 内嵌 Caddy 前层 + 4 个自定义模块骨架（welocal_pb / welocal_web / welocal_home / welocal_tunnel）
 - PocketBase 经 memListener 零端口启动（`apis.Serve` 完整生命周期，cron 正常）
-- MyGo 托盘骨架（App.Run + tray 图标 + 点击打开 `http://we-net.localhost:7799`）
+- MyGo 托盘骨架（App.Run + tray 图标 + 点击打开 `http://we.localhost:7799`）
 - SvelteKit adapter-static + Tailwind + `trailingSlash='always'`
 
 ### 阶段 1：数据与配置基础（已完成）
 - `internal/store/`：PocketBase 数据模型与迁移，`settings`（KV）/`friends`/`services` 三集合，字段校验与默认值
 - 配置 CRUD 直接用 PocketBase 内置 REST API（`/api/collections/{collection}/records`），不写 `internal/api/` 手写 CRUD；本地 loopback 请求经 Go 中间件自动以首个 superuser 身份执行，`InstallFunc` 内创建初始 superuser
-- `welocal_home`：`/.well-known/we-local.json` 实时读取启用的 services；`we.localhost` 主页实时读取 store（settings + services）
+- `welocal_home`：`/.well-known/we-local.json` 实时读取启用的 services；`me.localhost` 主页实时读取 store（settings + services）
 - 本阶段只落数据与配置 API，不接隧道动态配置、不做服务反代路由热重载与前端页面
 
 ### 阶段 2：配置生效（已完成）
@@ -36,7 +36,7 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
 - 好友管理：首页 `/` 好友列表只展示已启用好友条目（alias/display_name，不展示完整密钥/连接详情）；点击好友弹出对话框加载其提供的服务（含加载/空/错误态，展示服务名/标题/描述与访问地址 `http://<service>.<alias>.we.localhost:<端口>`）；独立页面 `/friends/` 展示好友条目（列表内展示连接状态徽标并直接启用开关、「重置节点」按钮（`do_action=reconnect`；禁用即断开，不再单独提供断开按钮）；首页 `/` 同样展示连接状态徽标，每 3 秒轮询刷新），点击好友弹出 `FriendManageDialog` 管理（可编辑 alias、display_name、Whip URLs、策略方案、按需连接，只读 identity_public，删除确认），列表行提供「查看服务」入口弹出 `FriendDialog` 读取好友服务；首页 `/` 与 `/friends/` 好友列表提供搜索框，按 alias/display_name 大小写不敏感过滤（无匹配显示空态并可清空），首页好友条目的「查看服务」左侧提供「好友管理」链接（`/friends/?q=<alias>`）自动填入该 alias 并筛出对应好友；`/friends/<alias>/services/` 保留为直达路由；添加好友表单（`/friends/new/`，alias、display_name、peer_public、psk/pairing_code 至少一个、profile、whip_urls、on_demand、enabled）；策略方案管理（`/profiles/`、`/profiles/new/`、`/profiles/[id]/edit/`：列表/新增/编辑/删除，默认 profile 不可删）；配对（`/friends/pair/invite/`、`/friends/pair/join/`）；PB 字段校验错误按字段展示
 - 页面内选项与子视图各有独立子路径（添加、配对邀请/加入、好友服务、服务新增/编辑、Linker 新增/编辑），支持刷新与浏览器后退/前进
 - 主页设置：settings 的 `name` 与 `profile`（title/bio/avatar）表单，PATCH KV 行
-- 服务管理：列表/新增/编辑/删除/启停；特殊 `@` 主页服务标注说明；显示访问地址 `http://<name>.we-net.localhost:7799`；支持 `do_action=reload`；支持 `caddyfile` 自定义配置声明（留空时默认 `reverse_proxy upstream`）
+- 服务管理：列表/新增/编辑/删除/启停；特殊 `@` 主页服务标注说明；显示访问地址 `http://<name>.me.localhost:7799`；支持 `do_action=reload`；支持 `caddyfile` 自定义配置声明（留空时默认 `reverse_proxy upstream`）
 - 连接器管理（linkers）：列表展示 name、禁用/配置态（status）、linker URL、whip URL；新增/编辑（name、linker、whip、disabled）、启停、删除（确认）、`do_action=reconnect/disconnect`；PB 字段校验错误按字段展示
 - 所有变更成功后刷新数据并反馈结果
 
@@ -54,7 +54,7 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
 ### 阶段 5：移动端（Android，已完成）
 - 同一主程序支持 Android（Go 构建标签区分桌面/移动）：手机上同样运行 PocketBase（零端口）、内嵌 Caddy（127.0.0.1:7799）与 we-local sdk；桌面与 Android 数据目录均使用 MyGo 用户数据目录（`PathUserData` 下 `pb_data`）
 - Android 上 PocketBase 的 SQLite 驱动改用 `github.com/mattn/go-sqlite3`（cgo，`no_default_driver` 构建标签 + `pocketbase.Config.DBConnect`）：PocketBase 默认的纯 Go 驱动 `modernc.org/libc v1.80.1` 在 linux/amd64 上直接调用 `SYS_lstat`/`SYS_stat`，被 Android seccomp 拦截导致启动崩溃（Waydroid x86_64 实测）；桌面端保持默认纯 Go 驱动
-- 移动端主页为 MyGo 原生 UI 入口列表，数据实时来自本机 store：管理页 `http://we-net.localhost:7799`、我的主页 `http://we.localhost:7799`、启用的服务 `http://<name>.we-net.localhost:7799`；点击用系统浏览器打开（`mygo.Shell.OpenExternal`）
+- 移动端主页为 MyGo 原生 UI 入口列表，数据实时来自本机 store：管理页 `http://we.localhost:7799`、我的主页 `http://me.localhost:7799`、启用的服务 `http://<name>.me.localhost:7799`；点击用系统浏览器打开（`mygo.Shell.OpenExternal`）
 - 后台常驻：新增 Kotlin 原生模块 `modules/androidbg/` 启动 `specialUse` 类型前台服务（常驻通知），App 启动即持有，切到后台/系统浏览器后本地服务持续可用（不用 MyGo `Power.KeepRunning`，其仅约 3 分钟）
 - 新增 `mygo.json` 与 `resources/icon.png`；Go 模块以 tool 方式加入 `github.com/egoist/mygo/cmd/mygo`（v1.0.0-beta.14），用 `go tool mygo build -platform android` 构建
 
@@ -77,9 +77,9 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
 - 永不使用 TLS（本地 loopback，隧道加密在 we-local 层）
 
 ## 3. 行为 / 用户场景
-- 场景 1（管理）：桌面端正常启动显示原生首页，左键点击托盘图标切换窗口显示（在最前时隐藏到托盘，否则恢复并聚焦到上次界面）；原生首页展示「管理页」「我的主页」「我的服务」入口，点击「管理页」用浏览器打开 `http://we-net.localhost:7799` 管理面板；右键菜单可打开管理页/原生设置页/服务开关/退出
-- 场景 2（主页）：访问 `http://we.localhost:7799` 看到自己主页（默认 welocal_home，可改成反代其它端口）；访问 `http://<friend>.we.localhost:7799` 打开好友主页（经隧道）
-- 场景 3（互访）：访问 `http://blog.<friend>.we.localhost:7799` 走隧道访问好友暴露的服务；好友访问我的 `<service>.we-net.localhost` 经隧道 + Caddy 反代到本机 upstream
+- 场景 1（管理）：桌面端正常启动显示原生首页，左键点击托盘图标切换窗口显示（在最前时隐藏到托盘，否则恢复并聚焦到上次界面）；原生首页展示「管理页」「我的主页」「我的服务」入口，点击「管理页」用浏览器打开 `http://we.localhost:7799` 管理面板；右键菜单可打开管理页/原生设置页/服务开关/退出
+- 场景 2（主页）：访问 `http://me.localhost:7799` 看到自己主页（默认 welocal_home，可改成反代其它端口）；访问 `http://<friend>.we.localhost:7799` 打开好友主页（经隧道）
+- 场景 3（互访）：访问 `http://blog.<friend>.we.localhost:7799` 走隧道访问好友暴露的服务；好友访问我的 `<service>.me.localhost` 经隧道 + Caddy 反代到本机 upstream
 - 场景 4（移动端，Android）：手机上打开 MyGo App，主页显示入口列表；点击用系统浏览器打开管理页、我的主页或我的服务链接；App 切到后台后本地服务仍经常驻前台服务存活
 - 场景 5（配对）：A 生成邀请链接/二维码与 6 位码 → B 粘贴链接并输入 6 位码 → 双方自动互写好友并建立连接，免手动配置即可互访
 
@@ -87,17 +87,17 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
 - AC-0（阶段 0，已完成）：`go build ./...` 与 `pnpm -C web build` 通过；程序启动后 Caddy 监听 7799、PocketBase 零端口且 cron 正常、正常启动显示原生首页、托盘左键切换窗口显示（最前时隐藏，否则恢复并聚焦上次界面）、右键菜单可打开浏览器管理页、四个 host 路由命中
 - AC-1（阶段 1）：
   - 全新数据目录启动后自动创建 `settings` / `friends` / `services` / `linkers` 集合与默认 settings 键（`name`/`profile`/`stun_urls`）
-  - PocketBase 内置 CRUD（`/api/collections/{collection}/records`）可完成规定的 CRUD；本地 loopback 请求经中间件自动以 superuser 身份执行（`InstallFunc` 创建初始 superuser `admin@we-net.localhost` / `admin@we-net.localhost`）；错误响应沿用 PB 默认结构 `{"status","message","data"}`；`identity_private` 与 `psk` 为 `hidden` 字段（PB 默认对 superuser 可见，本地 loopback 自动 superuser 可读写，不做额外脱敏）
-  - `GET http://we.localhost:7799/.well-known/we-local.json` 实时反映启用的 services（按 profile 过滤）；`http://we.localhost:7799/` 实时反映 settings；services 只含 `name`/`title`/`description`，不含绝对 URL
+  - PocketBase 内置 CRUD（`/api/collections/{collection}/records`）可完成规定的 CRUD；本地 loopback 请求经中间件自动以 superuser 身份执行（`InstallFunc` 创建初始 superuser `admin@we.localhost` / `admin@we.localhost`）；错误响应沿用 PB 默认结构 `{"status","message","data"}`；`identity_private` 与 `psk` 为 `hidden` 字段（PB 默认对 superuser 可见，本地 loopback 自动 superuser 可读写，不做额外脱敏）
+  - `GET http://me.localhost:7799/.well-known/we-local.json` 实时反映启用的 services（按 profile 过滤）；`http://me.localhost:7799/` 实时反映 settings；services 只含 `name`/`title`/`description`，不含绝对 URL
   - `go test ./internal/...` 与仓库全量检查通过
 - AC-2（阶段 2）：
   - 启动时按 store 加载 sdk 节点：`settings.stun_urls`、启用的 `friends`（alias + X25519 身份 + peer_public + psk/pairing_code + whip_urls）、未禁用的 `linkers`（linker URL）生效
   - 经 PB CRUD/PATCH 增删改好友、修改 STUN、启停 linker 后 sdk 节点动态更新；`friends`/`linkers` 的 `do_action` `reconnect` / `disconnect` 执行后字段清空且连接行为生效；`linkers.status` 反映配置态（`connecting` / `stopped` / `disabled`）
-  - 启用的 services 生成 `<service>.we-net.localhost` 反代到对应 upstream；启用 `@` 时 `we.localhost` 主页反代其 upstream，否则内置 `welocal_home`；`/.well-known/we-local.json` 始终由 `welocal_home` 提供；配置变化或 `do_action=reload` 后立即热重载，`do_action` 清空
+  - 启用的 services 生成 `<service>.me.localhost` 反代到对应 upstream；启用 `@` 时 `me.localhost` 主页反代其 upstream，否则内置 `welocal_home`；`/.well-known/we-local.json` 始终由 `welocal_home` 提供；配置变化或 `do_action=reload` 后立即热重载，`do_action` 清空
   - 入站隧道按 service 分发并重写 Host 到本机 Caddy 对应 host：好友可访问我的主页（`@`）与启用服务，未启用或不存在的服务不可访问
   - 双实例（或本地 relay 集成测试）互访主页与服务通过；`go test ./...` 与仓库全量检查通过
 - AC-3（阶段 3）：
-  - `pnpm -C web build` 产物可在 `we-net.localhost:7799` 根路径（非 `/api`）访问，`trailingSlash='always'`，页面为 SPA 模式
+  - `pnpm -C web build` 产物可在 `we.localhost:7799` 根路径（非 `/api`）访问，`trailingSlash='always'`，页面为 SPA 模式
   - `/`（进入管理面板的首页）展示精简好友列表，且只显示已启用好友（仅 alias/display_name，页面不展示 `identity_private`/`psk` 等技术详情）；点击好友弹出对话框仅加载其提供的服务（服务名/标题/描述与访问地址，含加载/空/错误态）；完整好友信息与管理操作在独立页面 `/friends/`；添加好友与配对有独立路径并支持刷新/后退；唯一冲突、格式错误、`psk`/`pairing_code` 至少一个等 PB 校验错误按字段展示
   - `/friends/` 好友管理页（好友条目列表，点击在 `FriendManageDialog` 弹窗中管理，不含查看好友服务入口）；`/friends/new/` 添加好友；`/friends/pair/invite/` 生成邀请、`/friends/pair/join/` 加入邀请（`/friends/pair/` 跳转 `/friends/pair/invite/`）
   - `/settings/` 可读取并 PATCH settings 的 `name`/`profile`，保存后主页立即反映变化
@@ -139,11 +139,11 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
 
 ## 6. 接口与数据契约
 - 路由（Caddyfile 唯一配置中心）：
-  - `we-net.localhost`：`/api`、`/_` → PB；其它 → SvelteKit embed
-  - `we.localhost`：
+  - `we.localhost`：`/api`、`/_` → PB；其它 → SvelteKit embed
+  - `me.localhost`：
     - 主页：`services` 中存在启用的 `@`（特殊主页服务）时反代其 upstream，否则内置 `welocal_home`
     - 固定路由 `GET /.well-known/we-local.json`：服务发现，告诉好友我暴露了哪些服务
-  - `<service>.we-net.localhost`：自己暴露的服务（reverse_proxy 本机 upstream）
+  - `<service>.me.localhost`：自己暴露的服务（reverse_proxy 本机 upstream）
   - `<friend>.we.localhost`、`*.<friend>.we.localhost`：好友主页/服务（welocal_tunnel）
 - well-known 返回（v1）：
   ```json
@@ -191,14 +191,14 @@ we-local 的桌面 GUI 前端：Go 单程序。内嵌 Caddy 作唯一路由前�
   - `identity_private` 与 `psk` 字段 `hidden`：非 superuser 响应不返回；本地 loopback 自动 superuser（含 Admin UI）可见可写，不做额外隐藏
   - `do_action`（select，可选，枚举 `reconnect`/`disconnect`）：执行类操作入口，见「do_action 机制」；`disconnect` 同时将 `enabled` 置为 `false`（断开即禁用）；阶段 2 生效
 - `services`（我暴露的服务）
-  - `name`（唯一，`^(@|[a-z0-9-]{1,32})$`，对应 `<service>.we-net.localhost`；特殊名 `@` 表示主页服务，迁移默认预置；`upstream`/`caddyfile` 均为空时使用内置主页，否则反代其 upstream 或执行其 Caddyfile 配置作为 `we.localhost` 主页）
+  - `name`（唯一，`^(@|[a-z0-9-]{1,32})$`，对应 `<service>.me.localhost`；特殊名 `@` 表示主页服务，迁移默认预置；`upstream`/`caddyfile` 均为空时使用内置主页，否则反代其 upstream 或执行其 Caddyfile 配置作为 `me.localhost` 主页）
   - `title` / `description`
   - `upstream`：本机上游（`host:port` / `http(s)://host:port` / `unix//path`）；普通服务未填写 `caddyfile` 时必填，`@` 可为空
   - `caddyfile`（text，可选，≤8192）：直接保存 Caddyfile 式配置声明（站点块内指令，如 `reverse_proxy ...`、`handle ... { ... }`、`file_server ...`）；为空时默认生成 `reverse_proxy <upstream>`，非空时替代默认路由声明
   - `enabled`（默认 true）
   - `do_action`（select，可选，枚举 `reload`）：执行类操作入口，见「do_action 机制」；阶段 2 生效
 
-### 配置 API（阶段 1，使用 PocketBase 内置 CRUD，经 `we-net.localhost` 访问）
+### 配置 API（阶段 1，使用 PocketBase 内置 CRUD，经 `we.localhost` 访问）
 - 不手写 `internal/api/`，直接暴露 PocketBase 内置 REST API（Caddyfile 的 `/api` → PB 已覆盖此路径）：
 ```
 GET    /api/collections/settings/records          （KV 行列表，可按 ?filter=key='name' 过滤）
@@ -225,7 +225,7 @@ DELETE /api/collections/linkers/records/{id}
 ```
 - 好友连接状态（管理面板用只读接口）：`GET /api/welocal/friends/status`，返回 `{items: [{id, alias, state, connected, transport, inbound, outbound, session_id?}]}`（`state` 为 `disconnected`/`connecting`/`relay`/`direct`，前端展示为 未连接/连接中/中继/直连；好友连接按需建立，空闲且未在拨号时为 `disconnected`，请求正在等待建连时为 `connecting`；`transport` 为 `relay`/`direct` 或空；状态来自 sdk `PeerStatuses()`）；隧道未就绪 503、读取好友失败 500，错误结构沿用 `{"status","message","data"}`
 - 好友服务发现（管理面板用只读接口）：`GET /api/welocal/friends/{id}/services`，服务端经 sdk 隧道请求好友 `http://<alias>.we.localhost/.well-known/we-local.json`，返回 `{port, services: [{name, title, description}]}`（`port` 为当前本机服务端口，供前端拼接服务访问地址）；好友不存在 404、好友禁用 409、隧道或好友响应异常 502，错误结构沿用 `{"status","message","data"}`
-- 鉴权：Go 中间件（PB `OnServe` 挂到 Router）识别本地 loopback 请求，自动注入首个 superuser 上下文以通过 collection API rules；`InstallFunc` 内创建初始 superuser（`admin@we-net.localhost` / `admin@we-net.localhost`）
+- 鉴权：Go 中间件（PB `OnServe` 挂到 Router）识别本地 loopback 请求，自动注入首个 superuser 上下文以通过 collection API rules；`InstallFunc` 内创建初始 superuser（`admin@we.localhost` / `admin@we.localhost`）
 - 好友的 `identity_private` / `psk` 为 `hidden` 字段（非 superuser API 不返回；本地 loopback 自动 superuser 及 Admin UI 可见）；`has_psk` 供面板展示；POST 创建好友时经 PB `OnRecordCreateRequest` hook 服务端生成 per-peer X25519 密钥对（`identity_private` / `identity_public`）
 - 错误响应沿用 PB 默认结构 `{"status","message","data"}`：字段校验失败 400、记录未找到 404、唯一约束冲突 400（PB 行为）
 - `/.well-known/we-local.json`：只返回 `{v, services}`；`enabled=true` 的 services 按请求好友的有效 profile `allowed_services` 顺序过滤返回（去重，跳过未启用或不存在的服务；本地请求无 profile 时返回全部启用服务，按 `name` 排序，包含 `@` 主页服务）并按 profile 缓存过滤结果；入站好友请求在访问控制层直接按 peer IP 反查 profile 后响应（不附加额外请求头），services 或 profiles 变更时清空缓存
@@ -237,12 +237,12 @@ DELETE /api/collections/linkers/records/{id}
   - `linkers`：`disabled=false` → `sdk.SetLinkURLs`；`status` 写配置态（`connecting` / `stopped` / `disabled`；sdk 不暴露实时连接状态，阶段 2 不做实时回写）
   - `do_action`：`reconnect` 重置对应节点（移除并重建 peer，丢弃现有会话；仅启用中的好友/未禁用的 linker 会被重新加载，按需好友不会因此立即拨号）；`disconnect` 断开/移除对应连接（friends 同时保存 `enabled=false`，即断开即禁用）；`services` 的 `reload` 重建路由并热重载；保存后字段清空
 - Caddy 路由生成（Caddyfile 唯一配置中心，变更走 `caddy.Load`）：
-  - 启用 `<name>` → `http://<name>.we-net.localhost:7799`：`caddyfile` 为空时默认 `route { reverse_proxy <upstream> }`；填写 `caddyfile` 时将该声明原样缩进放入站点块（不再生成默认 `reverse_proxy`）
-  - 启用 `@` → `http://we.localhost:7799` 主页：`upstream`/`caddyfile` 都为空时保持内置 `welocal_home`；否则 `caddyfile` 为空时默认反代其 upstream，填写时使用其 `caddyfile` 声明，均保留 `/.well-known/we-local.json` 由 `welocal_home` 优先处理；未启用 `@` 时主页由 `welocal_home` 提供
-  - 服务站点块与 `@` 反代块入口：来自本机 loopback 且带 `X-Forwarded-Host` 的请求把 Host 还原为该值（保留端口，即好友实际访问的 Host）后再反代；本机直连保持 `<name>.we-net.localhost:7799` / `we.localhost:7799`
+  - 启用 `<name>` → `http://<name>.me.localhost:7799`：`caddyfile` 为空时默认 `route { reverse_proxy <upstream> }`；填写 `caddyfile` 时将该声明原样缩进放入站点块（不再生成默认 `reverse_proxy`）
+  - 启用 `@` → `http://me.localhost:7799` 主页：`upstream`/`caddyfile` 都为空时保持内置 `welocal_home`；否则 `caddyfile` 为空时默认反代其 upstream，填写时使用其 `caddyfile` 声明，均保留 `/.well-known/we-local.json` 由 `welocal_home` 优先处理；未启用 `@` 时主页由 `welocal_home` 提供
+  - 服务站点块与 `@` 反代块入口：来自本机 loopback 且带 `X-Forwarded-Host` 的请求把 Host 还原为该值（保留端口，即好友实际访问的 Host）后再反代；本机直连保持 `<name>.me.localhost:7799` / `me.localhost:7799`
   - Caddy 标准模块随应用注册（支持 `file_server`、`handle`、`respond` 等标准指令）
   - 服务保存前（create/update validate hook）用当前全部启用服务 + 候选记录生成完整 Caddyfile 并通过 Caddyfile adapter 校验，非法配置返回 400（字段 `caddyfile`/`upstream`）且不写入数据库；热重载加载失败仍保留旧配置
-- 入站分发与访问控制：sdk 服务键 `@` 对应本机 `we.localhost:7799`，各启用 service 键对应 `<name>.we-net.localhost:7799`（`home` 只是普通服务名）；入站 handler 用 `PeerConfig.IP`（RemoteAddr）反查好友 profile 的 `allowed_services`（空集合拒绝全部），无权限返回 403 `{"error":{"code":"service_forbidden",...}}`；内部服务 `_pair` 不受限；有权限时重写 Host 到规范 host、把原始 Host 写入 `X-Forwarded-Host` 后转发本机 Caddy
+- 入站分发与访问控制：sdk 服务键 `@` 对应本机 `me.localhost:7799`，各启用 service 键对应 `<name>.me.localhost:7799`（`home` 只是普通服务名）；入站 handler 用 `PeerConfig.IP`（RemoteAddr）反查好友 profile 的 `allowed_services`（空集合拒绝全部），无权限返回 403 `{"error":{"code":"service_forbidden",...}}`；内部服务 `_pair` 不受限；有权限时重写 Host 到规范 host、把原始 Host 写入 `X-Forwarded-Host` 后转发本机 Caddy
 
 ### do_action 机制（执行类操作统一入口，参考 go-onebots）
 - 需要「执行操作」的 collection 加 `do_action` select 字段（`Required=false`），枚举为该集合支持的动作
@@ -255,7 +255,7 @@ DELETE /api/collections/linkers/records/{id}
 - API 错误按 PB 默认结构 `{"status","message","data"}` 解析：`data` 中的字段错误映射到对应表单字段，`message` 作为整体错误提示
 - 首页好友列表保持精简（不展示 `identity_private`/`psk`/`identity_public`/`whip_urls` 等技术字段）；点击好友在 `FriendDialog` 中按需读取服务发现并展示；`/friends/` 页展示好友条目，点击在 `FriendManageDialog` 弹窗中管理（启停、策略方案、`reconnect`/`disconnect`、删除），不提供查看好友服务入口；创建好友的 `identity_private`/`identity_public` 由服务端 hook 生成
 - 好友服务访问地址按 `http://<service>.<alias>.we.localhost:<端口>` 拼接（端口取接口返回的当前本机服务端口）；`@` 主页服务也出现在 well-known 服务列表中，其访问地址为 `http://<alias>.we.localhost:<端口>`
-- 服务访问地址按 `http://<name>.we-net.localhost:7799` 展示，`@` 表示主页服务并提示其反代 `we.localhost`
+- 服务访问地址按 `http://<name>.me.localhost:7799` 展示，`@` 表示主页服务并提示其反代 `me.localhost`
 
 ### 好友配对（阶段 4）
 - we-local sdk 配对模式（修改在 `../we-local`）：

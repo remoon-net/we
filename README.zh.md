@@ -126,11 +126,11 @@ sudo systemctl enable --now we-local-headless
 ## 第一次使用
 
 1. 安装并启动 **we local**。
-2. 打开本地管理页面：`http://we-net.localhost:7799/`。
+2. 打开本地管理页面：`http://we.localhost:7799/`。
    桌面端启动时会显示原生首页（管理页、我的主页、我的服务）；左键点击托盘图标切换窗口显示（在最前时隐藏到托盘，否则恢复并聚焦到上次的界面），右键菜单可选择「打开管理页」、设置或切换服务。
 3. 使用初始管理员账号登录：
-   - 邮箱：`admin@we-net.localhost`
-   - 密码：`admin@we-net.localhost`
+   - 邮箱：`admin@we.localhost`
+   - 密码：`admin@we.localhost`
 4. 首次登录后立即修改默认密码。
 5. 进入「设置」配置自己的主页。
 6. 进入「服务」添加希望分享的本机服务。
@@ -144,9 +144,9 @@ sudo systemctl enable --now we-local-headless
 
 | 访问内容 | 地址 |
 | --- | --- |
-| 管理面板 | `http://we-net.localhost:7799/` |
-| 我的主页 | `http://we.localhost:7799/` |
-| 我分享的服务 | `http://<服务名>.we-net.localhost:7799/` |
+| 管理面板 | `http://we.localhost:7799/` |
+| 我的主页 | `http://me.localhost:7799/` |
+| 我分享的服务 | `http://<服务名>.me.localhost:7799/` |
 | 好友的主页 | `http://<好友别名>.we.localhost:7799/` |
 | 好友分享的服务 | `http://<服务名>.<好友别名>.we.localhost:7799/` |
 

@@ -48,11 +48,11 @@ func BuildEntries(services []store.Service, port int, adminURL string) []Entry {
 		port = userprefs.DefaultPort
 	}
 	if adminURL == "" {
-		adminURL = fmt.Sprintf("http://we-net.localhost:%d", port)
+		adminURL = fmt.Sprintf("http://we.localhost:%d", port)
 	}
 	entries := []Entry{
-		{Key: "admin", Kind: KindAdmin, Title: "管理页", Subtitle: "we-net.localhost", URL: adminURL},
-		{Key: "home", Kind: KindHome, Title: "我的主页", Subtitle: "we.localhost", URL: fmt.Sprintf("http://we.localhost:%d", port)},
+		{Key: "admin", Kind: KindAdmin, Title: "管理页", Subtitle: "we.localhost", URL: adminURL},
+		{Key: "home", Kind: KindHome, Title: "我的主页", Subtitle: "me.localhost", URL: fmt.Sprintf("http://me.localhost:%d", port)},
 	}
 	for _, svc := range VisibleServices(services) {
 		title := strings.TrimSpace(svc.Title)
@@ -63,8 +63,8 @@ func BuildEntries(services []store.Service, port int, adminURL string) []Entry {
 			Key:      "service:" + svc.Name,
 			Kind:     KindService,
 			Title:    title,
-			Subtitle: fmt.Sprintf("%s.we-net.localhost", svc.Name),
-			URL:      fmt.Sprintf("http://%s.we-net.localhost:%d", svc.Name, port),
+			Subtitle: fmt.Sprintf("%s.me.localhost", svc.Name),
+			URL:      fmt.Sprintf("http://%s.me.localhost:%d", svc.Name, port),
 		})
 	}
 	return entries

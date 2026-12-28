@@ -39,7 +39,7 @@ func TestViewShowsEntriesAndOpensURL(t *testing.T) {
 	defer tt.Close()
 
 	waitText(t, tt, "管理页")
-	for _, want := range []string{"我的主页", "博客", "blog.we-net.localhost"} {
+	for _, want := range []string{"我的主页", "博客", "blog.me.localhost"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing text %q; texts = %q", want, tt.Texts())
 		}
@@ -51,7 +51,7 @@ func TestViewShowsEntriesAndOpensURL(t *testing.T) {
 	if err := tt.Click("博客"); err != nil {
 		t.Fatalf("click 博客: %v", err)
 	}
-	wantOpened := []string{"http://blog.we-net.localhost:7799"}
+	wantOpened := []string{"http://blog.me.localhost:7799"}
 	if got := tt.OpenedURLs(); !slices.Equal(got, wantOpened) {
 		t.Errorf("opened = %q, want %q", got, wantOpened)
 	}
@@ -145,7 +145,7 @@ func TestViewSettingsSavesPort(t *testing.T) {
 	if err := tt.Click("管理页"); err != nil {
 		t.Fatalf("click 管理页: %v", err)
 	}
-	wantOpened := []string{"http://we-net.localhost:18080"}
+	wantOpened := []string{"http://we.localhost:18080"}
 	if got := tt.OpenedURLs(); !slices.Equal(got, wantOpened) {
 		t.Errorf("opened = %q, want %q", got, wantOpened)
 	}

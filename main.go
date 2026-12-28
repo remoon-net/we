@@ -39,13 +39,13 @@ import (
 )
 
 const (
-	initialSuperuserEmail    = "admin@we-net.localhost"
-	initialSuperuserPassword = "admin@we-net.localhost"
+	initialSuperuserEmail    = store.InitialSuperuserEmail
+	initialSuperuserPassword = store.InitialSuperuserPassword
 	adminTokenTTL            = 24 * time.Hour
 )
 
 func adminHostPort(port int) string {
-	return fmt.Sprintf("we-net.localhost:%d", port)
+	return fmt.Sprintf("we.localhost:%d", port)
 }
 
 func appVersion() string {

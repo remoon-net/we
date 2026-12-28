@@ -15,7 +15,7 @@ pnpm -C web build && go run .
 
 启动后会显示原生首页并显示托盘图标，左键点击托盘图标切换窗口显示/隐藏（在最前时隐藏，否则恢复并聚焦到上次界面），右键菜单可打开浏览器管理页、原生设置页、切换服务或退出。本地数据保存在 MyGo 用户数据目录下的 `pb_data`（Linux 为 `$XDG_CONFIG_HOME/we-local/pb_data`，默认 `~/.config/we-local/pb_data`；Android 为应用用户数据目录）。在源码目录运行（如 `go run .`）时改用仓库根目录的 `./pb_data`，避免与安装版冲突；可用环境变量 `WE_DATA_DIR` 覆盖。
 
-首次启动会自动创建初始超级管理员：`admin@we-net.localhost` / `admin@we-net.localhost`。
+首次启动会自动创建初始超级管理员：`admin@we.localhost` / `admin@we.localhost`。
 
 ## 路由与地址
 
@@ -23,12 +23,12 @@ pnpm -C web build && go run .
 
 | 用途 | 地址 |
 |---|---|
-| 管理面板 | `http://we-net.localhost:7799/` |
-| PocketBase API | `http://we-net.localhost:7799/api/` |
-| 我的主页 | `http://we.localhost:7799/` |
-| 我的主页元数据 | `http://we.localhost:7799/.well-known/we-local.json` |
+| 管理面板 | `http://we.localhost:7799/` |
+| PocketBase API | `http://we.localhost:7799/api/` |
+| 我的主页 | `http://me.localhost:7799/` |
+| 我的主页元数据 | `http://me.localhost:7799/.well-known/we-local.json` |
 | 好友主页 | `http://<alias>.we.localhost:7799/` |
-| 我的服务 | `http://<name>.we-net.localhost:7799/` |
+| 我的服务 | `http://<name>.me.localhost:7799/` |
 | 其他节点直连 whip | `ws://<本机地址>:7799/api/salt/whip/<任意>`（无需 salt linker，填到好友的 `whip_urls`；默认关闭，在管理面板「连接器」页开启） |
 
 ## 无 GUI 服务器运行（headless）
@@ -95,7 +95,7 @@ GOFLAGS=-tags=no_default_driver MYGO_LDFLAGS=-checklinkname=0 go tool mygo dev -
 ```sh
 adb install dist/android/we-local-*.apk
 adb forward tcp:17799 tcp:7799
-curl -H 'Host: we-net.localhost:7799' http://127.0.0.1:17799/
+curl -H 'Host: we.localhost:7799' http://127.0.0.1:17799/
 ```
 
 ## 目录结构

@@ -405,12 +405,12 @@
 					<dl class="space-y-3 text-xs">
 						<div class="space-y-1">
 							<dt class="text-slate-500">{t('settings.homeURL')}</dt>
-							<dd class="break-all font-mono text-brand-700 dark:text-brand-300">{hostURL('we.localhost')}</dd>
+							<dd class="break-all font-mono text-brand-700 dark:text-brand-300">{hostURL('me.localhost')}</dd>
 						</div>
 						<div class="space-y-1">
 							<dt class="text-slate-500">{t('settings.wellKnown')}</dt>
 							<dd class="break-all font-mono text-brand-700 dark:text-brand-300">
-								{hostURL('we.localhost', '/.well-known/we-local.json')}
+								{hostURL('me.localhost', '/.well-known/we-local.json')}
 							</dd>
 						</div>
 					</dl>

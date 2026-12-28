@@ -48,7 +48,7 @@ func TestBuildCaddyfileWithServices(t *testing.T) {
 	if strings.Index(text, "welocal_home") > strings.Index(text, "reverse_proxy http://127.0.0.1:9000") {
 		t.Errorf("welocal_home must be routed before homepage reverse_proxy:\n%s", text)
 	}
-	if !strings.Contains(text, "http://blog.we-net.localhost:7799") || !strings.Contains(text, "http://docs.we-net.localhost:7799") {
+	if !strings.Contains(text, "http://blog.me.localhost:7799") || !strings.Contains(text, "http://docs.me.localhost:7799") {
 		t.Errorf("generated Caddyfile missing service blocks:\n%s", text)
 	}
 	if got := strings.Count(text, "request_header @welocal_forwarded_host Host {http.request.header.X-Forwarded-Host}"); got != 3 {
@@ -67,12 +67,12 @@ func TestBuildCaddyfileWithServices(t *testing.T) {
 		t.Errorf("custom port Caddyfile still contains default port:\n%s", customText)
 	}
 	for _, want := range []string{
-		"http://we-net.localhost:18080",
 		"http://we.localhost:18080",
-		"http://*.we-net.localhost:18080",
+		"http://me.localhost:18080",
+		"http://*.me.localhost:18080",
 		"http://*.we.localhost:18080",
 		"http://*.*.we.localhost:18080",
-		"http://blog.we-net.localhost:18080",
+		"http://blog.me.localhost:18080",
 	} {
 		if !strings.Contains(customText, want) {
 			t.Errorf("custom port Caddyfile missing %q:\n%s", want, customText)
@@ -84,9 +84,9 @@ func TestBuildCaddyfileWithServices(t *testing.T) {
 
 	adapted := adaptCaddyfile(t, content)
 	for _, want := range []string{
-		"blog.we-net.localhost",
+		"blog.me.localhost",
 		"127.0.0.1:8080",
-		"docs.we-net.localhost",
+		"docs.me.localhost",
 		"unix//tmp/well-docs.sock",
 		"127.0.0.1:9000",
 		"/.well-known/we-local.json",
@@ -114,11 +114,11 @@ func TestBuildCaddyfilePresetEmptyHomeService(t *testing.T) {
 	if strings.Contains(text, "handle /.well-known/we-local.json") {
 		t.Errorf("empty @ service should not replace homepage route:\n%s", text)
 	}
-	if !strings.Contains(text, "http://blog.we-net.localhost:7799") {
+	if !strings.Contains(text, "http://blog.me.localhost:7799") {
 		t.Errorf("generated Caddyfile missing blog route:\n%s", text)
 	}
 	adapted := adaptCaddyfile(t, content)
-	if !strings.Contains(adapted, "welocal_home") || !strings.Contains(adapted, "blog.we-net.localhost") {
+	if !strings.Contains(adapted, "welocal_home") || !strings.Contains(adapted, "blog.me.localhost") {
 		t.Errorf("adapted config missing expected handlers")
 	}
 }
@@ -136,7 +136,7 @@ func TestBuildCaddyfileWithoutHomeService(t *testing.T) {
 		t.Errorf("generated Caddyfile should keep default homepage:\n%s", text)
 	}
 	adapted := adaptCaddyfile(t, content)
-	if !strings.Contains(adapted, "welocal_home") || !strings.Contains(adapted, "blog.we-net.localhost") {
+	if !strings.Contains(adapted, "welocal_home") || !strings.Contains(adapted, "blog.me.localhost") {
 		t.Errorf("adapted config missing expected handlers")
 	}
 }
@@ -160,7 +160,7 @@ func TestServiceRouterReload(t *testing.T) {
 	if err := router.Reload(); err != nil {
 		t.Fatalf("initial Reload: %v", err)
 	}
-	if len(loaded) != 1 || !strings.Contains(loaded[0], "http://blog.we-net.localhost:7799") {
+	if len(loaded) != 1 || !strings.Contains(loaded[0], "http://blog.me.localhost:7799") {
 		t.Fatalf("loaded = %v", loaded)
 	}
 
@@ -168,7 +168,7 @@ func TestServiceRouterReload(t *testing.T) {
 	if err := router.Reload(); err != nil {
 		t.Fatalf("second Reload: %v", err)
 	}
-	if len(loaded) != 2 || !strings.Contains(loaded[1], "http://docs.we-net.localhost:7799") {
+	if len(loaded) != 2 || !strings.Contains(loaded[1], "http://docs.me.localhost:7799") {
 		t.Fatalf("loaded = %v", loaded)
 	}
 
@@ -196,7 +196,7 @@ func TestServiceRouterReload(t *testing.T) {
 	if err := router.Reload(); err != nil {
 		t.Fatalf("Reload after SetPort: %v", err)
 	}
-	if len(loaded) != 3 || !strings.Contains(loaded[2], "http://blog.we-net.localhost:18080") || router.Port() != 18080 {
+	if len(loaded) != 3 || !strings.Contains(loaded[2], "http://blog.me.localhost:18080") || router.Port() != 18080 {
 		t.Fatalf("loaded after SetPort = %v", loaded)
 	}
 }
@@ -302,7 +302,7 @@ handle {
 	}
 	text := string(content)
 	for _, want := range []string{
-		"http://blog.we-net.localhost:7799 {",
+		"http://blog.me.localhost:7799 {",
 		"\thandle /api/* {",
 		"\t\treverse_proxy 127.0.0.1:8080",
 		"\t\tfile_server /srv/blog",
@@ -321,7 +321,7 @@ handle {
 	}
 	adapted := adaptCaddyfile(t, content)
 	for _, want := range []string{
-		"blog.we-net.localhost",
+		"blog.me.localhost",
 		"file_server",
 		"127.0.0.1:9000",
 		"/.well-known/we-local.json",
@@ -341,7 +341,7 @@ func TestBuildCaddyfileCustomOnlyService(t *testing.T) {
 		t.Fatalf("BuildCaddyfile: %v", err)
 	}
 	text := string(content)
-	wantBlock := "http://static.we-net.localhost:7799 {\n\tbind 0.0.0.0\n\n" +
+	wantBlock := "http://static.me.localhost:7799 {\n\tbind 0.0.0.0\n\n" +
 		"\t@welocal_forwarded_host {\n\t\theader X-Forwarded-Host *\n\t\tremote_ip 127.0.0.1 ::1\n\t}\n" +
 		"\trequest_header @welocal_forwarded_host Host {http.request.header.X-Forwarded-Host}\n" +
 		"\tfile_server /srv/static\n}"

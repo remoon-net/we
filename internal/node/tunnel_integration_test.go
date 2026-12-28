@@ -295,13 +295,13 @@ func TestInboundTunnelServiceDispatch(t *testing.T) {
 		return ""
 	}
 
-	if body := get("host.we.localhost", "/hello?x=1", http.StatusOK); body != "we.localhost|/hello?x=1" {
+	if body := get("host.we.localhost", "/hello?x=1", http.StatusOK); body != "me.localhost|/hello?x=1" {
 		t.Errorf("home body = %q", body)
 	}
-	if body := get("blog.host.we.localhost", "/posts?p=2", http.StatusOK); body != "blog.we-net.localhost|/posts?p=2" {
+	if body := get("blog.host.we.localhost", "/posts?p=2", http.StatusOK); body != "blog.me.localhost|/posts?p=2" {
 		t.Errorf("blog body = %q", body)
 	}
-	if body := get("docs.host.we.localhost", "/docs", http.StatusOK); body != "docs.we-net.localhost|/docs" {
+	if body := get("docs.host.we.localhost", "/docs", http.StatusOK); body != "docs.me.localhost|/docs" {
 		t.Errorf("docs body = %q", body)
 	}
 	if body := get("secret.host.we.localhost", "/", http.StatusForbidden); !strings.Contains(body, "service_forbidden") {

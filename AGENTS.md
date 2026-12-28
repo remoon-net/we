@@ -8,7 +8,7 @@
 - 找不到这些文件，或发现冲突 → 先停下来问；不要自行改验收标准。
 
 ## 项目
-- 一句话说明：we-local 的桌面 GUI 前端——Go 单程序，内嵌 Caddy 作唯一路由前层（Caddyfile 配置），PocketBase 存储（零端口），SvelteKit 管理面板，we-local sdk 隧道引擎，MyGo 提供系统托盘与 Android 移动端（原生 UI 入口列表 + specialUse 前台服务常驻）；通过 `*.we.localhost` / `*.we-net.localhost` 访问好友主页与服务、管理本机。
+- 一句话说明：we-local 的桌面 GUI 前端——Go 单程序，内嵌 Caddy 作唯一路由前层（Caddyfile 配置），PocketBase 存储（零端口），SvelteKit 管理面板，we-local sdk 隧道引擎，MyGo 提供系统托盘与 Android 移动端（原生 UI 入口列表 + specialUse 前台服务常驻）；通过 `we.localhost` 管理本机、`me.localhost` / `<name>.me.localhost` 访问本机主页与服务、`<alias>.we.localhost` / `<service>.<alias>.we.localhost` 访问好友主页与服务。
 - 技术栈：Golang 1.27（PocketBase + 内嵌 Caddy + we-local sdk + MyGo）+ pnpm + TypeScript + SvelteKit（adapter-static）
 
 ## 命令（必须使用这些，不要自创）
@@ -24,7 +24,7 @@
 | 构建安装包（deb + Windows 安装程序） | `make packages`（单独平台：`make linux` / `make windows`） |
 | 构建 Android 签名包 | `make android`（交互输入 keystore 密码；输出 arm64-v8a/armeabi-v7a/x86_64 拆分 APK） |
 | Android 开发 | `GOFLAGS=-tags=no_default_driver MYGO_LDFLAGS=-checklinkname=0 go tool mygo dev -platform android` |
-| Android 验证 | 启动 AVD 后 `adb install` 装 APK，`adb forward tcp:17799 tcp:7799` 再 `curl -H 'Host: we-net.localhost:7799' http://127.0.0.1:17799/` |
+| Android 验证 | 启动 AVD 后 `adb install` 装 APK，`adb forward tcp:17799 tcp:7799` 再 `curl -H 'Host: we.localhost:7799' http://127.0.0.1:17799/` |
 | 浏览器端端到端测试 | `node scripts/e2e-browser.mjs`（自动启动临时 salt-linker/we-local/Playwright，测 relay_only、direct_only、auto 双向服务暴露与 100MB 传输） |
 
 - 验证按改动范围选最小命令：改哪个包只跑该包 `go test ./<pkg>/...`；只改文档/`.gitignore` 不跑构建测试；改前端才跑 `pnpm -C web check` / `pnpm -C web build`；改跨包接口、嵌入前端资源或任务完成/提交前才跑全量检查，不要每次小改都全量。
@@ -54,6 +54,7 @@
 - MyGo 为 beta 版（v1.0.0-beta.14），API 以官方文档（mygo.run）为准。
 - MyGo Linux 桌面后端要求显示服务器（`gtk_init_check`，并动态加载 `libgtk-4` / `libwebkitgtk-6.0` / `libjavascriptcoregtk-6.0`）；无 GUI 服务器用 `we-local --headless`，跳过 MyGo UI 与事件循环，只跑 PocketBase/Caddy/隧道服务。
 - Caddy host 通配符只匹配一层 label：`*.we.localhost` 不匹配 `blog.alice.we.localhost`，需在 Caddyfile 另写 `*.*.we.localhost`。
+- Host 布局：管理页 `we.localhost`；我的主页 `me.localhost`；我的服务 `<name>.me.localhost`（`*.me.localhost` 兜底返回服务未配置）；好友主页 `<alias>.we.localhost`、好友服务 `<service>.<alias>.we.localhost`（隧道逻辑域仍是 `we.localhost`）；well-known 在 `me.localhost/.well-known/we-local.json`。
 - PocketBase 模块路径已迁移到 `ganigeorgiev.com/pocketbase/pocketbase`（当前 v0.43.3），import 与 ozzo validation 均换用 `ganigeorgiev.com/pocketbase/...`；对应 modernc.org/sqlite v1.64.0 / libc v1.80.1，与 Caddy 2.11.9 无版本冲突。
 - PocketBase superuser 的 API 响应会自动 unhide `hidden` 字段（Admin UI 可直接看到 `identity_private`/`psk`）；不要在 `OnRecordEnrich` 里 `Record.Hide(...)`，否则 Admin UI 里必填的 `identity_private` 会显示为空造成误解。
 - PocketBase `ServeEvent.InstallerFunc` 仅在无真实 superuser 时触发；创建真实 superuser 后 PB 会自动删除 installer 占位 superuser（`__pbinstaller@example.com`）。

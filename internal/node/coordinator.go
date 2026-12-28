@@ -301,9 +301,9 @@ func (c *Coordinator) syncServicesLocked() error {
 	}
 	handlers := make(map[string]http.Handler, len(keys))
 	for _, key := range keys {
-		targetHost := "we.localhost"
+		targetHost := "me.localhost"
 		if key != homeServiceName {
-			targetHost = key + ".we-net.localhost"
+			targetHost = key + ".me.localhost"
 		}
 		handlers[key] = c.withServiceAccess(key, c.forwarder.Handler(targetHost))
 	}

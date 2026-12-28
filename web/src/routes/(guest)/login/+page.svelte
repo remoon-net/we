@@ -7,7 +7,7 @@
 	import Card from '#lib/components/Card.svelte';
 	import Input from '#lib/components/Input.svelte';
 
-	let identity = $state('admin@we-net.localhost');
+	let identity = $state('admin@we.localhost');
 	let password = $state('');
 	let submitting = $state(false);
 	let error = $state<string | null>(null);

@@ -343,7 +343,7 @@ func TestStaticWebHandlerFallback(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			req := httptest.NewRequest(tc.method, "http://we-net.localhost"+tc.path, nil)
+			req := httptest.NewRequest(tc.method, "http://we.localhost"+tc.path, nil)
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, req)
 			if rec.Code != tc.status {
@@ -464,7 +464,7 @@ func TestMobileAdminEntryIncludesSuperuserToken(t *testing.T) {
 	if len(entries) == 0 || entries[0].Kind != mobileui.KindAdmin {
 		t.Fatalf("entries = %+v, want admin entry first", entries)
 	}
-	const prefix = "http://we-net.localhost:7799/#token="
+	const prefix = "http://we.localhost:7799/#token="
 	if !strings.HasPrefix(entries[0].URL, prefix) {
 		t.Fatalf("admin entry URL = %q, want prefix %q", entries[0].URL, prefix)
 	}
@@ -663,8 +663,8 @@ func TestHomeDiscoveryReflectsStoreChanges(t *testing.T) {
 	}
 	getDiscovery := func() (discovery, string) {
 		t.Helper()
-		req := httptest.NewRequest(http.MethodGet, "http://we.localhost/.well-known/we-local.json", nil)
-		req.Host = "we.localhost:7799"
+		req := httptest.NewRequest(http.MethodGet, "http://me.localhost/.well-known/we-local.json", nil)
+		req.Host = "me.localhost:7799"
 		rec := httptest.NewRecorder()
 		home := caddymod.Home{}
 		if err := home.ServeHTTP(rec, req, nil); err != nil {
@@ -761,8 +761,8 @@ func TestHomeDiscoveryReflectsStoreChanges(t *testing.T) {
 		t.Errorf("discovery leaks upstream: %s", text)
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "http://we.localhost/", nil)
-	req.Host = "we.localhost:7799"
+	req := httptest.NewRequest(http.MethodGet, "http://me.localhost/", nil)
+	req.Host = "me.localhost:7799"
 	rec := httptest.NewRecorder()
 	home := caddymod.Home{}
 	if err := home.ServeHTTP(rec, req, nil); err != nil {

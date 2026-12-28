@@ -183,16 +183,16 @@ func TestDualInstanceTunnelInterop(t *testing.T) {
 		return ""
 	}
 
-	if body := doGet(nodeA, "b.we.localhost", "/hello", http.StatusOK); body != "B|we.localhost|/hello" {
+	if body := doGet(nodeA, "b.we.localhost", "/hello", http.StatusOK); body != "B|me.localhost|/hello" {
 		t.Errorf("A->B home body = %q", body)
 	}
-	if body := doGet(nodeA, "docs.b.we.localhost", "/docs?x=1", http.StatusOK); body != "B|docs.we-net.localhost|/docs?x=1" {
+	if body := doGet(nodeA, "docs.b.we.localhost", "/docs?x=1", http.StatusOK); body != "B|docs.me.localhost|/docs?x=1" {
 		t.Errorf("A->B docs body = %q", body)
 	}
-	if body := doGet(nodeB, "a.we.localhost", "/", http.StatusOK); body != "A|we.localhost|/" {
+	if body := doGet(nodeB, "a.we.localhost", "/", http.StatusOK); body != "A|me.localhost|/" {
 		t.Errorf("B->A home body = %q", body)
 	}
-	if body := doGet(nodeB, "blog.a.we.localhost", "/posts", http.StatusOK); body != "A|blog.we-net.localhost|/posts" {
+	if body := doGet(nodeB, "blog.a.we.localhost", "/posts", http.StatusOK); body != "A|blog.me.localhost|/posts" {
 		t.Errorf("B->A blog body = %q", body)
 	}
 
@@ -201,7 +201,7 @@ func TestDualInstanceTunnelInterop(t *testing.T) {
 		"upstream": "127.0.0.1:18082",
 	})
 	allowProfileServices(t, stA.App(), defaultProfileID(t, stA.App()), "@", "blog", "wiki")
-	if body := doGet(nodeB, "wiki.a.we.localhost", "/w", http.StatusOK); body != "A|wiki.we-net.localhost|/w" {
+	if body := doGet(nodeB, "wiki.a.we.localhost", "/w", http.StatusOK); body != "A|wiki.me.localhost|/w" {
 		t.Errorf("B->A dynamic wiki body = %q", body)
 	}
 
@@ -250,7 +250,7 @@ func TestDualInstanceTunnelInterop(t *testing.T) {
 	if enabled, _ := reenabled["enabled"].(bool); !enabled {
 		t.Errorf("re-enable response enabled = %v, want true", reenabled["enabled"])
 	}
-	if body := doGet(nodeA, "b.we.localhost", "/again", http.StatusOK); body != "B|we.localhost|/again" {
+	if body := doGet(nodeA, "b.we.localhost", "/again", http.StatusOK); body != "B|me.localhost|/again" {
 		t.Errorf("A->B home after re-enable body = %q", body)
 	}
 
@@ -264,7 +264,7 @@ func TestDualInstanceTunnelInterop(t *testing.T) {
 	if action, _ := reconnected["do_action"].(string); action != "" {
 		t.Errorf("reconnect response do_action = %q, want empty", action)
 	}
-	if body := doGet(nodeA, "b.we.localhost", "/reconnected", http.StatusOK); body != "B|we.localhost|/reconnected" {
+	if body := doGet(nodeA, "b.we.localhost", "/reconnected", http.StatusOK); body != "B|me.localhost|/reconnected" {
 		t.Errorf("A->B home after reconnect body = %q", body)
 	}
 }

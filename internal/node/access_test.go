@@ -205,7 +205,7 @@ func TestCoordinatorServesDiscoveryByPeerIP(t *testing.T) {
 
 	request := func(friendID, path string) string {
 		t.Helper()
-		req := httptest.NewRequest(http.MethodGet, "http://we.localhost"+path, nil)
+		req := httptest.NewRequest(http.MethodGet, "http://me.localhost"+path, nil)
 		req.RemoteAddr = ips[friendID] + ":0"
 		rec := httptest.NewRecorder()
 		handlers[homeServiceName].ServeHTTP(rec, req)

@@ -98,7 +98,7 @@
 	}
 
 	function serviceURL(service: Pick<ServiceRecord, 'name'>): string {
-		const host = service.name === HOME_SERVICE_NAME ? 'we.localhost' : `${service.name}.we-net.localhost`;
+		const host = service.name === HOME_SERVICE_NAME ? 'me.localhost' : `${service.name}.me.localhost`;
 		const port = typeof window === 'undefined' ? '7799' : window.location.port;
 		return `http://${host}${port ? `:${port}` : ''}/`;
 	}
@@ -125,7 +125,7 @@
 	>
 		{t('services.noticeBefore')}<code class="rounded bg-brand-500/10 px-1 font-mono">@</code>{t(
 			'services.noticeAfterAt'
-		)}<code class="rounded bg-brand-500/10 px-1 font-mono">we.localhost</code>{t(
+		)}<code class="rounded bg-brand-500/10 px-1 font-mono">me.localhost</code>{t(
 			'services.noticeAfterHost'
 		)}
 	</div>

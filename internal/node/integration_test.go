@@ -81,8 +81,8 @@ func newStoreTestEnv(t *testing.T) (*pocketbase.PocketBase, *store.Store, http.H
 		t.Fatalf("find superusers: %v", err)
 	}
 	su := core.NewRecord(col)
-	su.SetEmail("admin@we-net.localhost")
-	su.SetPassword("admin@we-net.localhost")
+	su.SetEmail("admin@we.localhost")
+	su.SetPassword("admin@we.localhost")
 	if err := app.Save(su); err != nil {
 		t.Fatalf("create superuser: %v", err)
 	}

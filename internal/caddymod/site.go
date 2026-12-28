@@ -86,7 +86,7 @@ func BuildCaddyfileWithOptions(base []byte, services []ServiceRoute, port int, o
 	var b strings.Builder
 	b.WriteString(text)
 	for _, svc := range serviceRoutes {
-		fmt.Fprintf(&b, "\n\nhttp://%s.we-net.localhost:%d {\n\tbind 0.0.0.0\n\n%s%s\n}", svc.Name, port, forwardedHostPreamble, siteBlockBody(svc))
+		fmt.Fprintf(&b, "\n\nhttp://%s.me.localhost:%d {\n\tbind 0.0.0.0\n\n%s%s\n}", svc.Name, port, forwardedHostPreamble, siteBlockBody(svc))
 	}
 	b.WriteString("\n")
 	return []byte(b.String()), nil
@@ -94,7 +94,7 @@ func BuildCaddyfileWithOptions(base []byte, services []ServiceRoute, port int, o
 
 // forwardedHostPreamble restores the original friend-facing Host passed by
 // ServiceForwarder in X-Forwarded-Host, so upstream services see the host the
-// friend's browser used instead of the internal we-net.localhost route host.
+// friend's browser used instead of the internal me.localhost route host.
 const forwardedHostPreamble = "\t@welocal_forwarded_host {\n\t\theader X-Forwarded-Host *\n\t\tremote_ip 127.0.0.1 ::1\n\t}\n\trequest_header @welocal_forwarded_host Host {http.request.header.X-Forwarded-Host}\n"
 
 func removeSiteBlock(text, addr string) (string, error) {
@@ -189,14 +189,14 @@ func indentBlock(block, indent string) string {
 }
 
 func applyHomeRoute(text string, route ServiceRoute, port int) (string, error) {
-	addr := fmt.Sprintf("http://we.localhost:%d {", port)
+	addr := fmt.Sprintf("http://me.localhost:%d {", port)
 	start := strings.Index(text, addr)
 	if start < 0 {
-		return "", errors.New("Caddyfile 缺少 we.localhost 站点块")
+		return "", errors.New("Caddyfile 缺少 me.localhost 站点块")
 	}
 	openRel := strings.IndexByte(text[start:], '{')
 	if openRel < 0 {
-		return "", errors.New("we.localhost 站点块无效")
+		return "", errors.New("me.localhost 站点块无效")
 	}
 	open := start + openRel
 	depth := 0
@@ -216,13 +216,13 @@ func applyHomeRoute(text string, route ServiceRoute, port int) (string, error) {
 		}
 	}
 	if end < 0 {
-		return "", errors.New("we.localhost 站点块未闭合")
+		return "", errors.New("me.localhost 站点块未闭合")
 	}
 
 	block := text[start : end+1]
 	const oldRoute = "\troute {\n\t\twelocal_home\n\t}"
 	if !strings.Contains(block, oldRoute) {
-		return "", errors.New("we.localhost 站点块缺少默认主页路由")
+		return "", errors.New("me.localhost 站点块缺少默认主页路由")
 	}
 	newRoute := forwardedHostPreamble + "\thandle /.well-known/we-local.json {\n\t\twelocal_home\n\t}\n" + siteBlockBody(route)
 	updated := strings.Replace(block, oldRoute, newRoute, 1)

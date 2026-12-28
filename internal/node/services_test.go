@@ -110,8 +110,8 @@ func TestServiceForwarderRewritesHost(t *testing.T) {
 		targetHost string
 		wantHost   string
 	}{
-		{"blog.we-net.localhost", "blog.we-net.localhost:" + port},
-		{"we.localhost", "we.localhost:" + port},
+		{"blog.me.localhost", "blog.me.localhost:" + port},
+		{"me.localhost", "me.localhost:" + port},
 	} {
 		req := httptest.NewRequest(http.MethodPost, "http://blog.alice.we.localhost/hello?x=1", strings.NewReader("payload"))
 		req.Host = "blog.alice.we.localhost"
@@ -176,7 +176,7 @@ func TestCoordinatorSetLocalPortRetargetsServices(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
-	if want := "blog.we-net.localhost:" + portStr; gotHost != want {
+	if want := "blog.me.localhost:" + portStr; gotHost != want {
 		t.Errorf("host = %q, want %q", gotHost, want)
 	}
 }
@@ -192,7 +192,7 @@ func TestServiceForwarderUpstreamUnavailable(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "http://blog.alice.we.localhost/", nil)
 	req.Host = "blog.alice.we.localhost"
 	rec := httptest.NewRecorder()
-	NewServiceForwarder(addr).Handler("blog.we-net.localhost").ServeHTTP(rec, req)
+	NewServiceForwarder(addr).Handler("blog.me.localhost").ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadGateway {
 		t.Fatalf("status = %d, want 502; body=%s", rec.Code, rec.Body.String())
 	}

@@ -56,8 +56,8 @@ func newTestEnv(t *testing.T) *testEnv {
 		t.Fatalf("find superusers collection: %v", err)
 	}
 	su := core.NewRecord(col)
-	su.SetEmail("admin@we-net.localhost")
-	su.SetPassword("admin@we-net.localhost")
+	su.SetEmail("admin@we.localhost")
+	su.SetPassword("admin@we.localhost")
 	if err := app.Save(su); err != nil {
 		t.Fatalf("create superuser: %v", err)
 	}

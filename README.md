@@ -126,11 +126,11 @@ The service is not enabled automatically during installation. The package recomm
 ## Getting started
 
 1. Install and launch **we local**.
-2. Open the local admin panel at `http://we-net.localhost:7799/`.
+2. Open the local admin panel at `http://we.localhost:7799/`.
    On desktop, normal launch opens the native home screen (admin panel, my homepage, my services); left-click the tray icon toggles the window (hides when it is already in front, otherwise restores and focuses the last view), or right-click the tray menu for the browser admin panel, settings, or service toggle.
 3. Log in with the initial administrator account:
-   - Email: `admin@we-net.localhost`
-   - Password: `admin@we-net.localhost`
+   - Email: `admin@we.localhost`
+   - Password: `admin@we.localhost`
 4. Change the default password immediately after your first login.
 5. Open **Settings** to configure your homepage.
 6. Open **Services** to add the local services you want to share.
@@ -144,9 +144,9 @@ After pairing, you can access homepages and services through local `.localhost` 
 
 | Resource | Address |
 | --- | --- |
-| Admin panel | `http://we-net.localhost:7799/` |
-| My homepage | `http://we.localhost:7799/` |
-| My shared service | `http://<service-name>.we-net.localhost:7799/` |
+| Admin panel | `http://we.localhost:7799/` |
+| My homepage | `http://me.localhost:7799/` |
+| My shared service | `http://<service-name>.me.localhost:7799/` |
 | Friend's homepage | `http://<friend-alias>.we.localhost:7799/` |
 | Friend's shared service | `http://<service-name>.<friend-alias>.we.localhost:7799/` |
 

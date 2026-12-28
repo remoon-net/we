@@ -19,7 +19,7 @@ func init() {
 	httpcaddyfile.RegisterDirectiveOrder("welocal_home", httpcaddyfile.Before, "reverse_proxy")
 }
 
-// Home serves we.localhost's homepage and the fixed we-local discovery endpoint.
+// Home serves me.localhost's homepage and the fixed we-local discovery endpoint.
 type Home struct{}
 
 func (Home) CaddyModule() caddy.ModuleInfo {
@@ -34,8 +34,8 @@ func (*Home) Provision(caddy.Context) error { return nil }
 func (m *Home) ServeHTTP(w http.ResponseWriter, r *http.Request, _ caddyhttp.Handler) error {
 	rt := getRuntime()
 	host := requestHostname(r)
-	isDiscovery := host == "we.localhost" && r.URL.Path == "/.well-known/we-local.json"
-	if !isDiscovery && host != "we.localhost" && strings.HasSuffix(host, ".we-net.localhost") {
+	isDiscovery := host == "me.localhost" && r.URL.Path == "/.well-known/we-local.json"
+	if !isDiscovery && host != "me.localhost" && strings.HasSuffix(host, ".me.localhost") {
 		writeJSONError(w, http.StatusNotFound, "service_not_configured", "服务未配置")
 		return nil
 	}

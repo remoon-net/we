@@ -26,8 +26,8 @@ const modes = (process.env.WE_E2E_MODES || 'relay_only,direct_only,auto')
 const skipBuild = process.env.WE_E2E_SKIP_BUILD === '1';
 const hostPort = Number(process.env.WE_E2E_PORT || '7799');
 
-const adminHost = `we-net.localhost:${hostPort}`;
-const homeHost = `we.localhost:${hostPort}`;
+const adminHost = `we.localhost:${hostPort}`;
+const homeHost = `me.localhost:${hostPort}`;
 
 const log = (...args) => console.log('[e2e-browser]', ...args);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -475,7 +475,7 @@ async function main() {
     const adminAuth = await apiJSON(hostPort, '/api/collections/_superusers/auth-with-password', {
       method: 'POST',
       headers: { Host: adminHost },
-      body: { identity: 'admin@we-net.localhost', password: 'admin@we-net.localhost' },
+      body: { identity: 'admin@we.localhost', password: 'admin@we.localhost' },
     });
     if (adminAuth.status !== 200) {
       throw new Error(`we-local superuser auth failed: ${adminAuth.text}`);
@@ -552,7 +552,7 @@ async function main() {
         const res = await httpRequest({
           port: hostPort,
           path: '/hello.txt',
-          headers: { Host: `blog.we-net.localhost:${hostPort}` },
+          headers: { Host: `blog.me.localhost:${hostPort}` },
           timeoutMs: 2000,
         });
         return res.status === 200 && res.text === upstream.hello;
