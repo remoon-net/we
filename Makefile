@@ -1,4 +1,4 @@
-# 本机发布环境变量（如 GH_TOKEN、VERSION），已在 .gitignore 中
+# 本机发布环境变量（如 GH_TOKEN、MYGO_UPDATER_PRIVATE_KEY），已在 .gitignore 中
 -include .env
 
 PNPM ?= pnpm
