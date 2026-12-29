@@ -181,6 +181,7 @@ func TestServiceRouterReload(t *testing.T) {
 	}
 
 	providerErr = nil
+	routes = append(routes, ServiceRoute{Name: "api", Upstream: "127.0.0.1:8082"})
 	loadErr = errors.New("caddy rejected config")
 	if err := router.Reload(); err == nil {
 		t.Fatal("Reload should fail when loader fails")
@@ -198,6 +199,67 @@ func TestServiceRouterReload(t *testing.T) {
 	}
 	if len(loaded) != 3 || !strings.Contains(loaded[2], "http://blog.me.localhost:18080") || router.Port() != 18080 {
 		t.Fatalf("loaded after SetPort = %v", loaded)
+	}
+}
+
+func TestServiceRouterSkipsUnchangedReload(t *testing.T) {
+	base := loadBaseCaddyfile(t)
+	routes := []ServiceRoute{{Name: "blog", Upstream: "127.0.0.1:8080"}}
+	var loaded []string
+	var loadErr error
+	router := newServiceRouter(base, func() ([]ServiceRoute, error) {
+		return append([]ServiceRoute(nil), routes...), nil
+	}, 7799, func(content []byte) error {
+		if loadErr != nil {
+			return loadErr
+		}
+		loaded = append(loaded, string(content))
+		return nil
+	})
+
+	if err := router.Reload(); err != nil {
+		t.Fatalf("initial Reload: %v", err)
+	}
+	if err := router.Reload(); err != nil {
+		t.Fatalf("unchanged Reload: %v", err)
+	}
+	if len(loaded) != 1 {
+		t.Fatalf("unchanged config reloaded %d times, want 1", len(loaded))
+	}
+
+	routes = append(routes, ServiceRoute{Name: "docs", Upstream: "127.0.0.1:8081"})
+	if err := router.Reload(); err != nil {
+		t.Fatalf("Reload after service change: %v", err)
+	}
+	if len(loaded) != 2 {
+		t.Fatalf("loaded = %d, want 2", len(loaded))
+	}
+	if err := router.Reload(); err != nil {
+		t.Fatalf("unchanged Reload after change: %v", err)
+	}
+	if len(loaded) != 2 {
+		t.Fatalf("loaded = %d, want 2", len(loaded))
+	}
+
+	routes = append(routes, ServiceRoute{Name: "api", Upstream: "127.0.0.1:8082"})
+	loadErr = errors.New("caddy rejected config")
+	if err := router.Reload(); err == nil {
+		t.Fatal("Reload should fail when loader fails")
+	}
+	loadErr = nil
+	if err := router.Reload(); err != nil {
+		t.Fatalf("Reload retry after failure: %v", err)
+	}
+	if len(loaded) != 3 {
+		t.Fatalf("loaded = %d, want 3", len(loaded))
+	}
+
+	router.Invalidate()
+	if err := router.Reload(); err != nil {
+		t.Fatalf("Reload after Invalidate: %v", err)
+	}
+	if len(loaded) != 4 {
+		t.Fatalf("loaded = %d, want 4 after Invalidate", len(loaded))
 	}
 }
 

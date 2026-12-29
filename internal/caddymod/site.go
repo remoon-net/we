@@ -1,6 +1,7 @@
 package caddymod
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"sort"
@@ -238,6 +239,8 @@ type ServiceRouter struct {
 	load        func([]byte) error
 	port        int
 	localListen bool
+	loaded      []byte
+	hasLoaded   bool
 }
 
 func NewServiceRouter(base []byte, provider ServiceRouteProvider, port int) *ServiceRouter {
@@ -290,5 +293,22 @@ func (r *ServiceRouter) Reload() error {
 	if err != nil {
 		return err
 	}
-	return r.load(content)
+	if r.hasLoaded && bytes.Equal(r.loaded, content) {
+		return nil
+	}
+	if err := r.load(content); err != nil {
+		return err
+	}
+	r.loaded = append([]byte(nil), content...)
+	r.hasLoaded = true
+	return nil
+}
+
+// Invalidate forgets the last loaded config so the next Reload loads even if
+// the generated Caddyfile is unchanged (for example after Caddy was stopped).
+func (r *ServiceRouter) Invalidate() {
+	r.mu.Lock()
+	r.loaded = nil
+	r.hasLoaded = false
+	r.mu.Unlock()
 }

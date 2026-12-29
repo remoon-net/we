@@ -491,6 +491,7 @@ func (s *localService) Stop() error {
 	if err == nil {
 		s.running = false
 		s.userOff = true
+		s.routes.Invalidate()
 	}
 	fn := s.onChange
 	s.mu.Unlock()

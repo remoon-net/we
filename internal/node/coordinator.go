@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"remoon.net/we-local/relay"
@@ -65,6 +66,8 @@ type linkerStatusUpdate struct {
 	status string
 }
 
+type serviceHandlerSet map[string]http.Handler
+
 // Coordinator reconciles the sdk node with the store configuration.
 type Coordinator struct {
 	node      SDKNode
@@ -85,7 +88,7 @@ type Coordinator struct {
 	servicesApplied bool
 	appliedServices []string
 	serviceBuilds   int
-	handlers        map[string]http.Handler
+	handlers        atomic.Pointer[serviceHandlerSet]
 
 	internalServices map[string]http.Handler
 
@@ -310,23 +313,22 @@ func (c *Coordinator) syncServicesLocked() error {
 	for name, handler := range c.internalServices {
 		handlers[name] = handler
 	}
-	c.handlers = handlers
+	snapshot := serviceHandlerSet(handlers)
+	c.handlers.Store(&snapshot)
 	c.serviceBuilds++
 	c.appliedServices = keys
 	c.servicesApplied = true
 	return nil
 }
 
-// serviceHandlers returns a snapshot of the current inbound HTTP service
-// handlers.
+// serviceHandlers returns the current immutable inbound HTTP service handlers
+// snapshot without taking the coordinator lock.
 func (c *Coordinator) serviceHandlers() map[string]http.Handler {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	out := make(map[string]http.Handler, len(c.handlers))
-	for name, handler := range c.handlers {
-		out[name] = handler
+	snapshot := c.handlers.Load()
+	if snapshot == nil {
+		return map[string]http.Handler{}
 	}
-	return out
+	return *snapshot
 }
 
 // Serve runs the inbound HTTP service over ln until ctx is canceled or ln

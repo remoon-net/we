@@ -37,7 +37,7 @@ func LoadCaddyfile(content []byte) error {
 	for _, w := range warnings {
 		slog.Warn("Caddyfile 警告", "file", w.File, "line", w.Line, "message", w.Message)
 	}
-	if err := caddy.Load(cfg, true); err != nil {
+	if err := caddy.Load(cfg, false); err != nil {
 		return fmt.Errorf("加载 Caddy 配置失败: %w", err)
 	}
 	return nil

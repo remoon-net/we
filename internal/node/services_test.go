@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"remoon.net/we/internal/store"
 )
@@ -74,6 +75,29 @@ func TestCoordinatorServicesSync(t *testing.T) {
 	}
 	if c.serviceBuilds != builds {
 		t.Fatalf("reload with unchanged services rebuilt handlers")
+	}
+}
+
+func TestServiceHandlersDoNotBlockOnCoordinatorLock(t *testing.T) {
+	fs := &fakeStore{services: []store.Service{{Name: "blog", Enabled: true}}}
+	c := New(&fakeNode{}, fs)
+	if err := c.Sync(); err != nil {
+		t.Fatalf("Sync: %v", err)
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	done := make(chan map[string]http.Handler, 1)
+	go func() {
+		done <- c.serviceHandlers()
+	}()
+	select {
+	case handlers := <-done:
+		if keys := serviceKeys(handlers); !reflect.DeepEqual(keys, []string{"@", "blog"}) {
+			t.Errorf("service keys = %v, want [@ blog]", keys)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("serviceHandlers blocked on coordinator lock")
 	}
 }
 
