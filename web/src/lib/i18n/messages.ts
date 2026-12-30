@@ -101,6 +101,7 @@ const zh = {
 	'friends.matchCount': '匹配 {matched} / {total} 位好友',
 	'friends.totalCount': '共 {total} 位好友',
 	'friends.search': '搜索好友',
+	'friends.viewAll': '查看全部好友',
 	'friends.emptyTitle': '还没有好友',
 	'friends.emptyDescription': '添加好友或使用配对邀请后即可通过隧道访问彼此的主页与服务。',
 	'friends.addFirst': '添加第一个好友',
@@ -608,6 +609,7 @@ const en: Record<MessageKey, string> = {
 	'friends.matchCount': 'Matches {matched} of {total} friends',
 	'friends.totalCount': '{total} friends in total',
 	'friends.search': 'Search friends',
+	'friends.viewAll': 'View all friends',
 	'friends.emptyTitle': 'No friends yet',
 	'friends.emptyDescription':
 		"Add a friend or use a pairing invite to access each other's home pages and services over the tunnel.",

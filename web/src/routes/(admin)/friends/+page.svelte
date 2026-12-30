@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { invalidate } from '$app/navigation';
+	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { errorMessage, getFriendStatuses, runFriendAction, updateFriend } from '#lib/api.js';
 	import { t } from '#lib/i18n.svelte.js';
@@ -24,6 +24,14 @@
 	let busyFriendID = $state<string | null>(null);
 	let liveStatuses = $state<FriendStatusItem[] | null>(null);
 	let query = $state(page.url.searchParams.get('q') ?? '');
+	const hasQuery = $derived(query.trim() !== '');
+
+	function clearQuery() {
+		query = '';
+		if (page.url.searchParams.has('q')) {
+			void goto('/friends/', { replaceState: true, noScroll: true });
+		}
+	}
 
 	const statusByID = $derived(
 		new Map((liveStatuses ?? data.friendStatuses ?? []).map((item) => [item.id, item.state]))
@@ -247,6 +255,11 @@
 						</li>
 					{/each}
 				</ul>
+				{#if hasQuery}
+					<div class="mt-4 flex justify-center">
+						<Button onclick={clearQuery}>{t('friends.viewAll')}</Button>
+					</div>
+				{/if}
 			{/if}
 		</Card>
 	{/if}
