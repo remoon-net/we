@@ -28,6 +28,7 @@
 | 浏览器端端到端测试 | `node scripts/e2e-browser.mjs`（自动启动临时 salt-linker/we-local/Playwright，测 relay_only、direct_only、auto 双向服务暴露与 100MB 传输） |
 
 - 验证按改动范围选最小命令：改哪个包只跑该包 `go test ./<pkg>/...`；只改文档/`.gitignore` 不跑构建测试；改前端才跑 `pnpm -C web check` / `pnpm -C web build`；改跨包接口、嵌入前端资源或任务完成/提交前才跑全量检查，不要每次小改都全量。
+- 调试期间（`go run . --headless` + `pnpm -C web dev`）不跑 `pnpm -C web check` / 全量检查，等调试结束再跑。
 
 ## 目录
 - 后端按包划分（进入实现阶段后按 SPEC 设计细化）
