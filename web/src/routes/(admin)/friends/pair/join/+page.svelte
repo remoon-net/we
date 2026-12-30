@@ -135,7 +135,7 @@
 				enabled: joinForm.enabled
 			});
 			notifications.success(t('pairJoin.addedToast', { alias: result.friend.alias }));
-			await goto('/');
+			await goto(`/friends/?q=${encodeURIComponent(result.friend.alias)}`);
 		} catch (error) {
 			if (error instanceof ApiError) {
 				joinFieldErrors = error.fieldErrors();
